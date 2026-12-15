@@ -64,7 +64,7 @@ silver.evidence_anchor
   object_uri  冗余列，校验时不用回表
 ```
 
-这个设计来自 [ADR 0002](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0002-evidence-anchor.md)：
+这个设计来自 [ADR 0002](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0002-evidence-anchor.md)：
 如果先做 RAG API，API 就会按「锚点是字符串」来写；等换成 PDF 锚点时
 表结构、API 返回、索引字段、评测集格式四处要一起改 —— 那正是「回头重做」。
 拆成独立表后，以后加 `page` / `bbox` 只是**加一个 key，不改表结构**。

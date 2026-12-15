@@ -5,14 +5,14 @@ SQLMesh 自己维护版本与执行状态。
 
 ## 项目结构
 
-SQLMesh 项目在 `data-model/transforms/`，用 **Python 配置**（`config.py`）而不是 YAML：
+SQLMesh 项目在 `data-model/sqlmesh/`，用 **Python 配置**（`config.py`）而不是 YAML：
 
 | 位置 | 作用 |
 | --- | --- |
-| `transforms/config.py` | 网关（默认 `trino`，另有 `spark`）、state 连接（PG `sqlmesh` 库）、`model_defaults`（gateway/dialect/start） |
-| `transforms/external_models.yaml` | 声明不由 SQLMesh 管理、但真实存在的外部表（`raw.*`、`bronze.doc_text` 等） |
-| `transforms/models/{bronze,silver,gold,mig}/*.sql` | 模型；**文件路径决定模型名** |
-| `data-model/contracts/data/*.schema.json` | 接入契约（与表清单配套） |
+| `manifest.yaml` / `schemas/*.yaml` | 模型包契约（MPC v1）与输出声明；`ctx model check` 校验 |
+| 平台运行时（`data-platform/runtime/sqlmesh`） | 合成 `config.py`（网关/state）与 `external_models.yaml`（从 catalog + manifest.inputs） |
+| `sqlmesh/models/{bronze,silver,gold,mig}/*.sql` | 模型；**文件路径决定模型名** |
+| `data-platform/contracts/data/*.schema.json` | 接入契约（与表清单配套） |
 
 为什么用 Python 而不是 `config.yaml`：Spark gateway 的 `spark.jars` 需要从缓存路径 /
 环境变量计算；YAML 无法展开 env，也不方便同时维护 trino / spark 两套连接。
@@ -77,6 +77,6 @@ CI 里有一段守卫检查 `make plan-dev` 不会向 SQLMesh 传 `--restate-mod
 
 ## 延伸阅读
 
-- 开发流程 ADR：[ADR 0013](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0013-data-development-workflow.md)
-- 外部表声明：[`external_models.yaml`](https://github.com/1magic/contexta-data-model/blob/main/transforms/external_models.yaml)
+- 开发流程 ADR：[ADR 0013](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0013-data-development-workflow.md)
+- 外部表声明生成：[`runtime/sqlmesh/external_models.py`](https://github.com/1magic/contexta-data-platform/blob/main/runtime/sqlmesh/external_models.py)
 - 分层语义：[数据分层](data-layers.md)

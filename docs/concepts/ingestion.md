@@ -60,7 +60,7 @@ defaults:
 - 同一批数据跑两遍：第二遍「落 0 行、跳过 N 行」是**幂等生效**，不是失败。
 - 判据是「同一批数据跑两遍，行数不变」；raw 里不应出现同 `(source_id, sha256)` 的两行。
 - 幂等键落表 `ops.idempotency_key`（唯一约束问题，不是日志问题）——
-  见 [ADR 0004](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0004-idempotency-key.md)。
+  见 [ADR 0004](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0004-idempotency-key.md)。
 
 ## 锚点：按哪一版读回来
 
@@ -79,6 +79,6 @@ land 提交后，`ops.run_evidence` 记录 `(nessie_ref, commit_hash)` 二元组
 
 ## 延伸阅读
 
-- 源 YAML 写法：[`data-model/sources/README.md`](https://github.com/1magic/contexta-data-model/blob/main/sources/README.md)
+- 源 YAML 写法：[`sources/README.md`](https://github.com/1magic/contexta-data-platform/blob/main/sources/README.md)
 - 一次接入的实操：[第一条链路](../getting-started/first-pipeline.md)
-- 测试源与生产语料的边界：[ADR 0009](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0009-retire-instead-of-delete.md)
+- 测试源与生产语料的边界：[ADR 0009](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0009-retire-instead-of-delete.md)

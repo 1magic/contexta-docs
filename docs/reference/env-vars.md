@@ -4,7 +4,7 @@
 
 `.env` 不进版本库。真实凭据放本地 `.env` 或环境变量；业务库连接串用 `CONTEXTA_CRED_<REF>_*` 约定（见[接入](../concepts/ingestion.md)）。
 
-## `contexta-data-platform/infra/.env.example` @ `f5a82eb`
+## `contexta-data-platform/infra/.env.example` @ `c7426a3`
 
 | 变量 | 示例 / 默认 | 说明 |
 | --- | --- | --- |
@@ -16,12 +16,24 @@
 | `SQLMESH_DB_PASSWORD` | `contexta_sqlmesh_dev` | SQLMesh state 库（sqlmesh 库）的专用角色。和 contexta_model 的权限方向**正好相反**： 它只能碰自己的 state，绝不该能写业务表。 conf/pg/pg-init.sql 负责建它并同步密码 —— **每次 make up 都会同步一遍**，改完直接 up。 |
 | `DAGSTER_DB_PASSWORD` | `contexta_dagster_dev` | Dagster run storage 库（dagster 库）的专用角色。它是**库 owner**：控制面要自己建表。 换成 PG 之前这里是 .dagster/history/runs.db（SQLite）—— 单进程能用， webserver + daemon 两个进程共用同一个 SQLite 会锁争用。上 daemon 前必须换。 |
 | `DAGSTER_PG_HOST` | `localhost` | Dagster 连 PG 的主机名。**必须在这里给默认值**：dagster.yaml 用的是 {env: DAGSTER_PG_HOST}， 变量没定义时 Dagster 会在加载配置时就报错（不是退回默认值，是直接起不来）。 宿主机（make orchestrate / make dagster）→ localhost 容器里（compose 的 dagster-daemon）→ host.docker.internal（容器自己的 localhost 连不到宿主机） 同一个变量、两种取值，靠环境区分，不靠两份配置文件。 |
+| `DAGSTER_PG_PORT` | `5432` | 同理，端口也走 {env:}。单栈是 5432；测试栈（infra/.env.test）是 5433。 |
 | `S3_ACCESS_KEY` | `minioadmin` |  |
 | `S3_SECRET_KEY` | `minioadmin` |  |
 | `S3_BUCKET` | `contexta` |  |
-| `CONTEXTA_EMBEDDING_MODEL` | `（空）` | 编码器。留空 = mock-hash-v1（字面相似，不烧额度、不联网）。 **换真模型只改这一行是不够的**：compose 的 dagster-daemon 必须显式透传它 （容器里没有 .env），否则宿主机建的批次用的是新模型、容器里定时跑的 `build_index` 用的是 mock，而两边批次号不同 —— mock 批次会把 ready 指针顶回去， 不报错、不红，向量悄悄变回字面相似。坑 89 / 坑 87 同一个模子。 换模型的完整作业顺序（重量门槛、恢复放宽的断言、换 eval 基线）见 data-platform/infra/EMBEDDING_SWITCH.md —— 只改这一行会让 DoD 一片红， 而红的原因全是「预期内但没按顺序做」。 |
+| `CONTEXTA_EMBEDDING_MODEL` | `（空）` | 编码器。留空 = mock-hash-v1（字面相似，不烧额度、不联网）。 **换真模型只改这一行是不够的**：compose 的 dagster-daemon 必须显式透传它 （容器里没有 .env），否则宿主机建的批次用的是新模型、容器里定时跑的 `build_index` 用的是 mock，而两边批次号不同 —— mock 批次会把 ready 指针顶回去， 不报错、不红，向量悄悄变回字面相似。坑 89 / 坑 87 同一个模子。 换模型的完整作业顺序（重量门槛、恢复放宽的断言、换 eval 基线）见 data-platform/infra/EMBEDDING_SWITCH.md —— 只改这一行会让 DoD 一片红， 而红的原因全是「预期内但没按顺序做」。 可选值（`serve/embedding.py` 的 `_KNOWN`）： （留空） → mock-hash-v1，字面相似，不联网、不烧额度 bge-m3-siliconflow → 硅基流动云 API，1024 维，免费，**需要下面那个 key** |
+| `SILICONFLOW_API_KEY` | `（空）` | 硅基流动的 API Key，只在用 bge-m3-siliconflow 时需要。 申请：cloud.siliconflow.cn → API 密钥 → 新建（**只显示一次**，要实名认证） 模型：BAAI/bge-m3，1024 维（正好等于 EMBEDDING_DIM，不用改迁移）， 中国站 0 元/M tokens，限流 Embedding RPM 2000-10000 按**账号**算 这个变量必须在 compose 的 dagster-daemon.environment 里透传 —— 容器里读不到 .env，漏了会让定时 run 全部失败，而宿主机一切正常。 |
+| `CONTEXTA_LLM_PROVIDER` | `（空）` | ─────────────────────────────────────── 生成侧：DeepSeek ────────────── 生成答案用哪个 provider（`serve/llm.py` 的 `get_provider`）： （留空） → mock，确定性抽取式，把命中原文摆出来，不联网 deepseek → 真模型，走 OpenAI 兼容的 /chat/completions failing → 永远失败，B7「断网降级」断言的注入点，**不要在生产里用** 换它之前先跑一遍 `make verify`：`m19` 里有一条断言是拿 `failing` 注入的， 而 DoD 里「引用逐条可回溯」那条在真模型下才有意义（mock 永远合规）。 ⚠️ 切到 deepseek 时记住：**报告的四个指标不会因此改变任何一个**。 `citation_accuracy` 量的是「校验后的证据集合」，不是答案正文里的引用（坑 101）， 所以它对生成质量完全瞎。答案确实变了，但指标全绿什么也没证明 —— 别拿「全绿」当成「切过去没问题」的证据，要看日志里的实际答案。 这个值会以 `llm_name` 落进 `ops.eval_report`，门禁按它过滤基线。 |
+| `CONTEXTA_JUDGE_PROVIDER` | `（空）` | 生成侧判定：材料到底有没有回答问题（`serve/judge.py`）。 为什么需要它：检索层的拒答到 37.5% 就到底了，因为 8 条无答案题的向量分 （0.6063~0.7359）与有答案题（最低 0.4994/0.6305）**区间重叠** —— 不存在任何门槛能同时挡住它们又不误伤。这件事分数给不了答案，只能读材料。 （留空） → 不判（默认）。行为和没加这个模块时**完全一致** deepseek → 用 DeepSeek 判。实测 11 条灰区题 × 3 次全部一致，无答案 5/5 判对 三个配套变量，都有默认值，一般不用填： CONTEXTA_JUDGE_CEILING=0.75 只判向量 top1 < 这个值的（灰区）。1.0 = 全量判 CONTEXTA_JUDGE_MAX_CALLS=200 单进程判定调用上限，超了停止判定并放行 **判定失败时放行，不拒答**（fail-open）。判定是额外保险，保险柜坏了不该把门焊死。 判据版本记在 `serve/judge.py` 的 `JUDGE_PROMPT_VERSION`，会拼进 `judge_name` （`deepseek:combo`）。**改判据必须改它** —— 否则门禁会拿旧判据的报告当基线， 把「换了尺子」报成「判定器变好了」。 |
+| `CONTEXTA_JUDGE_CEILING` | `（空）` |  |
+| `CONTEXTA_JUDGE_MAX_CALLS` | `（空）` |  |
+| `DEEPSEEK_API_KEY` | `（空）` | DeepSeek 的 key。只在上面两个变量之一填了 deepseek 时需要。 申请：platform.deepseek.com → API keys 注意 `deepseek-chat` / `deepseek-reasoner` 已于 2026-07-24 弃用，别照旧教程写。 这个模型**默认开思考**（一次「回复两个字」烧 61 个 reasoning token）， `serve/llm.py` 里两个方法都显式传了 thinking.type=disabled。 |
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` |  |
+| `DEEPSEEK_MODEL` | `deepseek-flash` |  |
+| `CONTEXTA_LLM_MODE` | `（空）` | ── 测试夹具（2026-12-09）──────────────────────────────────────────────── `make eval` / `make gate` **默认走 replay**，不读这里 —— 默认值写在 Makefile。 只有想覆盖默认行为时才在 .env 里设。 live 真调用，不读不写（生产就是它；也是 `serve/api.py` 的行为） replay 只读夹具，缺了直接报错，**不静默退回真调用** record 真调用 + 写盘；已有夹具复用，除非 CONTEXTA_FIXTURE_REFRESH=1 为什么不设成默认 replay：默认值改变是危险动作，而测试入口是明确的、 可断言的地方。生产路径一行不动。 夹具目录默认 `data-platform/fixtures/`，进 git、可 diff。 |
+| `CONTEXTA_FIXTURE_DIR` | `（空）` |  |
+| `CONTEXTA_FIXTURE_REFRESH` | `（空）` |  |
 
-## `contexta-data-model/.env.example` @ `055c4f5`
+## `contexta-data-model/.env.example` @ `8986ffc`
 
 | 变量 | 示例 / 默认 | 说明 |
 | --- | --- | --- |

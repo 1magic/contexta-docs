@@ -35,10 +35,10 @@ def _copy_markdown(src: Path, dst: Path, display: str, commit: str) -> None:
 
 def sync_table_catalog() -> None:
     _copy_markdown(
-        DATA_MODEL / "docs" / "table-catalog.md",
+        DATA_PLATFORM / "catalog" / "table-catalog.md",
         DOCS / "reference" / "table-catalog.md",
-        "contexta-data-model/docs/table-catalog.md",
-        DM_COMMIT,
+        "contexta-data-platform/catalog/table-catalog.md",
+        DP_COMMIT,
     )
 
 
@@ -60,9 +60,9 @@ def _schema_rows(name: str, prop: dict, required: bool, depth: int = 0) -> list[
 
 
 def sync_contracts() -> None:
-    contract_dir = DATA_MODEL / "contracts" / "data"
+    contract_dir = DATA_PLATFORM / "contracts" / "data"
     files = sorted(contract_dir.glob("*.schema.json"))
-    out = [provenance("contexta-data-model/contracts/data/*.schema.json", DM_COMMIT)]
+    out = [provenance("contexta-data-platform/contracts/data/*.schema.json", DP_COMMIT)]
     out.append("# 契约（JSON Schema）\n\n")
     out.append(
         "接入作业用这些 schema 做门禁：没过契约的对象不会进 raw，"
@@ -100,18 +100,18 @@ def _adr_title_status(path: Path) -> tuple[str, str]:
 
 
 def sync_adrs() -> None:
-    adr_dir = DATA_MODEL / "docs" / "adr"
+    adr_dir = DATA_PLATFORM / "docs" / "adr"
     rows = []
     for path in sorted(adr_dir.glob("*.md")):
         dst = DOCS / "decisions" / "adr" / path.name
-        _copy_markdown(path, dst, f"contexta-data-model/docs/adr/{path.name}", DM_COMMIT)
+        _copy_markdown(path, dst, f"contexta-data-platform/docs/adr/{path.name}", DP_COMMIT)
         number = path.name.split("-", 1)[0]
         title, status = _adr_title_status(path)
         rows.append((number, title, status, f"adr/{path.name}"))
 
     out = [
         "# 决策记录（ADR）\n\n",
-        "ADR 原文在 [`contexta-data-model/docs/adr`](https://github.com/1magic/contexta-data-model/tree/main/docs/adr)，",
+        "ADR 原文在 [`contexta-data-platform/docs/adr`](https://github.com/1magic/contexta-data-platform/tree/main/docs/adr)，",
         "本页与子页由 `scripts/sync.py` 自动同步（见每页来源头）。\n\n",
         "历史决策不改写；推翻或修订时新增一篇 ADR，并在旧文标 superseded。\n\n",
         "| 编号 | 标题 | 状态 | 原文 |\n| --- | --- | --- | --- |\n",

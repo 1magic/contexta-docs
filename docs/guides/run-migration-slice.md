@@ -13,7 +13,7 @@
 | DataWorks 节点 | [inventory/dataworks_nodes.md](../migration/inventory/dataworks_nodes.md) |
 
 原来的 SQL 原样放在 `migration/sources/`（**不要顺手改写**），迁好的版本写到
-`data-model/transforms/models/`，保留原稿做对照。真实连接串只放
+`data-model/sqlmesh/models/`，保留原稿做对照。真实连接串只放
 `data-platform/infra/.env`（用 `CONTEXTA_CRED_*` 命名），不进 `migration/`。
 
 ## 2. 选一个纵向切片
@@ -31,11 +31,11 @@ Delta→Iceberg、平台调度→Dagster）。
 
 | 工件 | 位置 | 说明 |
 | --- | --- | --- |
-| 表定义 | `data-model/lakehouse/mig_tables.py` | Spark 清洗作业的出口；列与分区**逐项照抄** raw，便于对拍 |
+| 表定义 | `data-platform/lakehouse/mig_tables.py` | Spark 清洗作业的出口；列与分区**逐项照抄** raw，便于对拍 |
 | Spark 作业 | `data-model/mig/<job>.py` | 作业只关心「有 SparkSession、SQL、写表」 |
 | 提交层 | `data-model/mig/submit.py` | 本地 / k8s 两种提交方式，`CONTEXTA_SPARK_SUBMIT_MODE` 切换 |
-| 外部表声明 | `transforms/external_models.yaml` | 声明 mig 表为 EXTERNAL，让 SQLMesh 接上下游 DAG |
-| SQLMesh 模型 | `transforms/models/mig/<name>.sql` | `gateway spark`、`dialect spark`、`kind FULL` |
+| 外部表声明 | `manifest.inputs` → 平台生成 `external_models.yaml` | 声明 mig 表为 EXTERNAL，让 SQLMesh 接上下游 DAG |
+| SQLMesh 模型 | `sqlmesh/models/mig/<name>.sql` | `gateway spark`、`dialect spark`、`kind FULL` |
 
 为什么 mig 要单独一个 schema、不写进 bronze：bronze/silver 归 SQLMesh（Trino）管，
 Spark 作业写进 bronze 就变成「同一张表两个写入者」。名字上把写入者分开，

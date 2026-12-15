@@ -6,7 +6,7 @@
 ## 0. 先判定落点与命名
 
 - **可重算 → PG，不可重算 → Iceberg**（判据见[数据分层](../concepts/data-layers.md)）。
-- 命名按 [ADR 0001](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0001-table-catalog-and-naming.md)：
+- 命名按 [ADR 0001](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0001-table-catalog-and-naming.md)：
   namespace 已表达层，表名不重复前缀（`gold.support_kpi`，不是 `gold.gold_support_kpi`）。
 - 改表名 / 粒度 / 新增表：**先改表清单或新增 ADR**。
 
@@ -20,12 +20,12 @@
 如果这张表之前不存在（不是纯下游模型）：
 
 1. **建表定义**：`lakehouse/raw_tables.py`（或 `parsed_tables.py` / `mig_tables.py`）；
-2. **外部表声明**：`transforms/external_models.yaml` 写列（`plan_guard --static` 会查漂移）；
+2. **外部表声明**：新外部表加进 `manifest.inputs`（平台从 catalog 生成声明，`plan_guard --static` 会校验）；
 3. **契约与测试**：`contracts/data/<name>.schema.json` + `tests/contract/` 的 1 正 N 反。
 
 ## 3. 写模型
 
-`data-model/transforms/models/<layer>/<name>.sql`：
+`data-model/sqlmesh/models/<layer>/<name>.sql`：
 
 ```sql
 MODEL (

@@ -1,6 +1,6 @@
 # 决策记录（ADR）
 
-ADR 原文在 [`contexta-data-model/docs/adr`](https://github.com/1magic/contexta-data-model/tree/main/docs/adr)，本页与子页由 `scripts/sync.py` 自动同步（见每页来源头）。
+ADR 原文在 [`contexta-data-platform/docs/adr`](https://github.com/1magic/contexta-data-platform/tree/main/docs/adr)，本页与子页由 `scripts/sync.py` 自动同步（见每页来源头）。
 
 历史决策不改写；推翻或修订时新增一篇 ADR，并在旧文标 superseded。
 
@@ -19,6 +19,7 @@ ADR 原文在 [`contexta-data-model/docs/adr`](https://github.com/1magic/context
 | 0011 | [ADR 0011：回滚的第三件是「移动引用」，回收的前提是「退得回去」](adr/0011-third-part-is-a-reference-move.md) | 已采纳 | [本地](adr/0011-third-part-is-a-reference-move.md) |
 | 0012 | [ADR 0012：换成真语料之后，才有三件事值得按「缺陷」处理](adr/0012-real-corpus-exposes-the-rest.md) | 已采纳 | [本地](adr/0012-real-corpus-exposes-the-rest.md) |
 | 0013 | [ADR 0013：数据开发流程以 SQLMesh 为模型层、人工门为发布边界](adr/0013-data-development-workflow.md) | 已采纳 | [本地](adr/0013-data-development-workflow.md) |
+| 0014 | [ADR 0014：按角色重构双仓边界 —— 模型包与平台运行时](adr/0014-model-platform-boundary.md) | 已采纳 | [本地](adr/0014-model-platform-boundary.md) |
 
 ## 怎么读 ADR
 

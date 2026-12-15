@@ -37,7 +37,7 @@ docs/
 
 | 内容 | 权威来源 | 进入方式 |
 | --- | --- | --- |
-| 表清单、契约、ADR | `contexta-data-model` | `make sync` |
+| 表清单、契约、ADR | `contexta-data-platform` | `make sync` |
 | Makefile、`.env`、USAGE | `contexta-data-platform` | `make sync` |
 | 迁移盘点 | 工作区 `migration/` | `make sync` |
 | API | `serve/api.py` OpenAPI | `make sync` |

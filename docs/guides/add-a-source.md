@@ -1,7 +1,7 @@
 # 加一个源
 
 新增一个数据源 = 加一个 YAML（必要时补契约与 raw 表）。参考
-[源注册表说明](https://github.com/1magic/contexta-data-model/blob/main/sources/README.md)。
+[源注册表说明](https://github.com/1magic/contexta-data-platform/blob/main/sources/README.md)。
 
 ## 1. 写源 YAML
 
@@ -77,7 +77,7 @@ S3 默认走湖仓的 `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY`；要接另�
 1. `data-model/contracts/data/<name>.schema.json`（JSON Schema 2020-12）；
 2. `data-model/tests/contract/` 加 **1 正 N 反** 测试（反例断言「拦在哪个字段」）；
 3. `lakehouse/raw_tables.py` 定义 raw 表；
-4. `transforms/external_models.yaml` 声明列（`plan_guard --static` 会对比两边）；
+4. 新外部表加进 `manifest.inputs`（平台从 catalog 生成声明，`plan_guard --static` 校验）；
 5. 必要时给解析 / 变换补模型 —— 见[加一张表](add-a-table.md)。
 
 ## 4. 本地跑通

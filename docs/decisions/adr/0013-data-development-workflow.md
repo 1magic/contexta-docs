@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-model/docs/adr/0013-data-development-workflow.md` @ `055c4f5`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0013-data-development-workflow.md` @ `c7426a3`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0013：数据开发流程以 SQLMesh 为模型层、人工门为发布边界
 

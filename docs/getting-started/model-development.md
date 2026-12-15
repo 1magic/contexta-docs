@@ -35,7 +35,7 @@
 
 ### 0.3 改契约：表清单先签字
 
-在写模型之前改 [`data-model/docs/table-catalog.md`](https://github.com/1magic/contexta-data-model/blob/main/docs/table-catalog.md)：
+在写模型之前改 [`catalog/table-catalog.md`](https://github.com/1magic/contexta-data-platform/blob/main/catalog/table-catalog.md)：
 
 1. 把第 6 行状态从「待建」改成「进行中」，补实际表名与列；
 2. 如果改了表名、粒度或命名规则，**新增一篇 ADR**，不要改写旧 ADR；
@@ -45,24 +45,26 @@
 
 ### 1.1 项目结构
 
-SQLMesh 项目在 `data-model/transforms/`，用 Python 配置（`config.py`）而不是 YAML：
+SQLMesh 项目在 `data-model/sqlmesh/`，用 Python 配置（`config.py`）而不是 YAML：
 
 | 路径 | 作用 |
 | --- | --- |
-| `transforms/config.py` | 网关（trino 默认 + spark）、state 连接（PG `sqlmesh` 库）、模型默认值 |
-| `transforms/external_models.yaml` | 声明 SQLMesh 不管理但真实存在的外部表（如 `raw.*`、`bronze.doc_text`） |
-| `transforms/models/{bronze,silver,gold,mig}/` | 模型 SQL；**文件路径决定模型名** |
-| `transforms/models/.../*.sql` | `MODEL (...)` 声明 + 查询语句 |
+| `manifest.yaml` | 模型包契约（MPC v1）：输入 / 输出 / 引擎 / 测试声明 |
+| `schemas/*.yaml` | 输出表列 / 主键 / 材料化声明（平台校验后建表） |
+
+> `config.py` 与 `external_models.yaml` 由平台运行时生成（`data-platform/runtime/sqlmesh`），模型仓不保存。
+| `sqlmesh/models/{bronze,silver,gold,mig}/` | 模型 SQL；**文件路径决定模型名** |
+| `sqlmesh/models/.../*.sql` | `MODEL (...)` 声明 + 查询语句 |
 
 硬性约定（`plan_guard --static` 会检查）：
 
 - `MODEL (name ...)` 必须等于「目录 + 文件名」，例如 `models/gold/support_kpi.sql` → `gold.support_kpi`；
 - SQL 里引用表用三段式 `iceberg.<schema>.<table>`；
-- 引用的表必须解析到项目内模型或 `external_models.yaml` 里的声明，拼错表名会被拦。
+- 引用的表必须解析到项目内模型或 `manifest.inputs` 里的外部表（平台从 catalog 生成声明），拼错表名会被拦。
 
 ### 1.2 写模型
 
-新建 `data-model/transforms/models/gold/support_kpi.sql`：
+新建 `data-model/sqlmesh/models/gold/support_kpi.sql`：
 
 ```sql
 MODEL (
@@ -111,7 +113,7 @@ GROUP BY 1, 2, 3
 如果新增的是**之前不存在的表**，还差三处（少一处就会「表存在但 0 行」且不报错）：
 
 1. `lakehouse/{raw,parsed,mig}_tables.py` 建表定义；
-2. `transforms/external_models.yaml` 声明列（`plan_guard --static` 会对比两边）；
+2. 新外部表加进 `manifest.inputs`（平台从 catalog 生成声明，`plan_guard --static` 校验可解析）；
 3. `contracts/data/<name>.schema.json` + `tests/contract/` 的 1 正 N 反契约测试。
 
 ### 1.3 先看计划，不要直接落库
@@ -158,7 +160,7 @@ python data-platform/verify/plan_guard.py --static
 
 不连服务，检查四件事：
 
-1. `external_models.yaml` 的列 ↔ 建表脚本；
+1. `manifest.inputs` ↔ 平台 catalog 表定义；
 2. `source → contract → raw 表 → contracts/data/*.schema.json` 引用一致；
 3. `MODEL name` ↔ 文件路径；
 4. SQL 里的 `iceberg.<schema>.<table>` 都能解析。
@@ -168,7 +170,7 @@ python data-platform/verify/plan_guard.py --static
 栈起来之后：
 
 ```bash
-cd data-model/transforms
+cd data-model/sqlmesh
 set -a; . ../../data-platform/infra/.env; set +a
 export SQLMESH__GATEWAYS__TRINO__STATE_CONNECTION__PASSWORD="$SQLMESH_DB_PASSWORD"
 ../../.venv/bin/sqlmesh lint
@@ -178,7 +180,7 @@ export SQLMESH__GATEWAYS__TRINO__STATE_CONNECTION__PASSWORD="$SQLMESH_DB_PASSWOR
 本地可以保存 plan 输出再做校验：
 
 ```bash
-cd data-model/transforms
+cd data-model/sqlmesh
 ../../.venv/bin/sqlmesh plan prod --no-prompts --skip-backfill \
   > /tmp/sqlmesh-plan.txt 2>&1 || true
 python ../../data-platform/verify/plan_guard.py --plan /tmp/sqlmesh-plan.txt
@@ -216,10 +218,10 @@ make verify         # 全量 34 项（含慢账）
 需要进入提交的文件清单：
 
 ```text
-data-model/transforms/models/gold/support_kpi.sql     # 模型
-data-model/docs/table-catalog.md                      # 契约（先改）
+data-model/sqlmesh/models/gold/support_kpi.sql     # 模型
+data-platform/catalog/table-catalog.md                # 契约（先改）
 data-model/verify/mXX_support_kpi.py                  # 新增口径验收
-data-model/tests/...                                  # 仅新增契约/测试时
+data-model/tests/... + data-platform/contracts/      # 仅新增契约/测试时
 data-platform/infra/Makefile                          # 仅新增 verify 目标时
 ```
 
@@ -229,7 +231,7 @@ data-platform/infra/Makefile                          # 仅新增 verify 目标�
 cd data-model
 git status
 git diff
-git add transforms/models/gold/support_kpi.sql docs/table-catalog.md verify/mXX_support_kpi.py
+git add sqlmesh/models/gold/support_kpi.sql docs/table-catalog.md verify/mXX_support_kpi.py
 git commit -m "feat(model): 新增 gold.support_kpi 客服工单日指标"
 ```
 
@@ -288,7 +290,7 @@ cd data-platform/infra
 make plan
 
 # 2) 人工执行一次 prod plan（加载 infra/.env）
-cd ../../data-model/transforms
+cd ../../data-model/sqlmesh
 set -a; . ../../data-platform/infra/.env; set +a
 export SQLMESH__GATEWAYS__TRINO__STATE_CONNECTION__PASSWORD="$SQLMESH_DB_PASSWORD"
 ../../.venv/bin/sqlmesh plan prod --auto-apply --no-prompts

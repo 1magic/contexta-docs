@@ -7,8 +7,8 @@ Contexta 把文档与工单事件采进湖仓，切成可引用的证据，再�
 
 | 仓 | 独占写入 | 一句话 |
 | --- | --- | --- |
-| `contexta-data-model` | Iceberg 全部表（raw / bronze / silver / gold） | 数据真相的生产者 |
-| `contexta-data-platform` | PG 全部表（idx / ops / gov）+ 对外 API | 服务态的生产者 |
+| `contexta-data-model` | 模型包：manifest / `sqlmesh/models` / `schemas` / `spark` 作业 / 模型测试 | 数据开发交付的代码输入 |
+| `contexta-data-platform` | 接入、解析提取、目录/建表、运行时、编排、服务、发布（写 Iceberg 与 PG） | 平台运行时与治理 |
 
 跨仓只穿过两样东西：**catalog 里的表** 和 **Dagster asset key**。
 代码、配置、镜像都不算依赖 —— 两个仓的代码互不 import，各用各的 `.env`。
@@ -61,13 +61,13 @@ landing 桶 / 业务库
 数据对不对以 Iceberg 为准；PG 里的索引可从 Iceberg 重建，状态可重放。
 推论：PG 表可以删库重建，Iceberg 表不行。
 
-**谁写数据，谁负责。**
-`raw` 由接入作业写，`bronze/silver/gold` 由 SQLMesh 写，`bronze.doc_text` 由解析作业写；
-PG 只有 `data-platform` 能跑 DDL。跨层只读允许，越界写入不允许。
+**谁写数据，谁负责（ADR 0014）。**
+平台运行时写全部表：`raw` 由接入作业写，`bronze/silver/gold` 由 SQLMesh 写，`bronze.doc_text` 由解析提取写；
+PG 只有 `data-platform` 能跑 DDL。模型仓只提交模型包声明与转换代码，平台合成运行时工程后执行。
 
 ## 延伸阅读
 
 - 每一层的职责与表结构：[数据分层](data-layers.md)
-- 两仓边界与命名契约：[表清单](https://github.com/1magic/contexta-data-model/blob/main/docs/table-catalog.md)、
-  [ADR 0001](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0001-table-catalog-and-naming.md)
+- 两仓边界与命名契约：[表清单](https://github.com/1magic/contexta-data-platform/blob/main/catalog/table-catalog.md)、
+  [ADR 0001](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0001-table-catalog-and-naming.md)
 - 本地怎么起这套组件：[安装](../getting-started/installation.md)

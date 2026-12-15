@@ -23,7 +23,7 @@
 - **不引外挂搜索引擎（ES / Meilisearch）**：P1 只需证明「检索 → 引用 → 拒答」通路，
   多一个有状态服务成本远大于收益。
 
-详见 [ADR 0003](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0003-lexical-index.md)。
+详见 [ADR 0003](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0003-lexical-index.md)。
 
 ### 批次共存与唯一 ready
 
@@ -68,7 +68,7 @@ score(d) = Σ 1 / (k + rank_i(d))      k = 60
 门槛有作用域（`query` / `candidate`，默认 `query`）：用 top1 的分布守住整路，
 而不是把候选逐条砍掉 —— 否则一条查询可能只剩 1 条进融合。
 
-详见 [ADR 0005](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0005-hybrid-retrieval.md)
+详见 [ADR 0005](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0005-hybrid-retrieval.md)
 与 `serve/fusion.py` 顶部的实测数据。
 
 ## 接口与拒答

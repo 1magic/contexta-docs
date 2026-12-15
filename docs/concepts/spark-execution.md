@@ -6,7 +6,7 @@
 ## 两条路径
 
 ```text
-transforms/models/mig/*.sql   gateway spark / dialect spark
+sqlmesh/models/mig/*.sql   gateway spark / dialect spark
         └─ SQLMesh 调 Spark 执行，写 mig.*（Spark 是唯一写入者）
 
 mig/<job>.py                  python -m mig.<job> / mig.submit
@@ -24,7 +24,7 @@ mig/<job>.py                  python -m mig.<job> / mig.submit
 
 ## SQLMesh Spark 网关
 
-`transforms/config.py` 同时声明 `trino`（默认）与 `spark` 两个 gateway。
+平台生成的 `config.py`（模板在 `data-platform/runtime/sqlmesh/config_template.py`）同时声明 `trino`（默认）与 `spark` 两个 gateway。
 模型显式写 `gateway spark` / `dialect spark` 才走 Spark，其余仍走 Trino。
 Spark 配置要点：
 
@@ -76,14 +76,14 @@ SQLMesh 0.236 的 `SparkEngineAdapter._get_data_objects` 用
 
 补丁只替换 `_get_data_objects` 一个方法，入口：
 
-- CLI：`transforms/sqlmesh_patched.py`
-- CI bot：`transforms/sqlmesh_cicd_patched.py`
-- 补丁本体：`transforms/sqlmesh_spark_compat.py`
+- CLI：`data-platform/runtime/sqlmesh/sqlmesh_patched.py`
+- CI bot：`data-platform/runtime/sqlmesh/sqlmesh_cicd_patched.py`
+- 补丁本体：`data-platform/runtime/sqlmesh/sqlmesh_spark_compat.py`
 
 不修改 `.venv`、不 fork SQLMesh。**自动失效**：`apply()` 先做特征检测，
 上游改掉那段实现后返回 `False` 并打印 `compat patch skipped`。
 这是临时兼容层，不是长期方案；升级 SQLMesh 时按
-[SPARK_COMPAT.md](https://github.com/1magic/contexta-data-model/blob/main/transforms/SPARK_COMPAT.md)
+[SPARK_COMPAT.md](https://github.com/1magic/contexta-data-platform/blob/main/runtime/sqlmesh/SPARK_COMPAT.md)
 的清单删除。
 
 ## 验收
@@ -92,7 +92,7 @@ SQLMesh 0.236 的 `SparkEngineAdapter._get_data_objects` 用
 
   ```bash
   cd data-model
-  ../.venv/bin/python transforms/p0/run_p0.py --master local
+  .venv/bin/python data-platform/runtime/sqlmesh/p0/run_p0.py --master local
   ```
 
   先用未打补丁入口复现 `FULL` 0 行，再用补丁入口断言两张表都是 3 行。
@@ -104,4 +104,4 @@ SQLMesh 0.236 的 `SparkEngineAdapter._get_data_objects` 用
 
 - 迁移切片怎么做：[迁移一个切片](../guides/run-migration-slice.md)
 - 变换层与 restate：[变换](transforms.md)
-- 开发流程 ADR：[ADR 0013](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0013-data-development-workflow.md)
+- 开发流程 ADR：[ADR 0013](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0013-data-development-workflow.md)

@@ -1,37 +1,48 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/infra/Makefile` @ `f5a82eb`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/infra/Makefile` @ `c7426a3`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # make 目标
 
-共 111 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
+共 127 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
 
 | 目标 | 说明 |
 | --- | --- |
 | `help` | 打印可用命令 |
 | `where` | 打印推导出来的路径（路径类问题先看这个） |
 | `env` | 建 .venv 并装两侧依赖（.venv 在工作区根，两个仓共用） |
-| `up` | 起四个地基容器 + 常驻 daemon（首次会构建镜像） |
+| `stack` | 看当前栈会把命令发到哪个地址（STACK=prod\|test 切换） |
+| `up` | 起四个地基容器 + 常驻 daemon（首次会构建镜像）；STACK=test 起测试栈 |
 | `ps` | 看容器状态 |
 | `health` | 四项连通性检查 |
 | `probe` | P0 探针：CREATE SCHEMA / TABLE / VIEW / 读回 |
 | `spark-setup` | Spark 作业的一次性准备：下 Iceberg jar + 写宿主机 hosts 覆盖（幂等） |
+| `verify-spark` | DoD：Spark 运行时五段（java/pyspark、jar、catalog、真读表、真写表）WHERE=container 走容器 |
 | `test` | 跑契约测试（1 正 N 反） |
 | `migrate` | PG 侧迁移（只有 data-platform 能跑 DDL） |
 | `migrate-status` | 看迁移状态，不执行 |
 | `migrate-digest` | 打迁移文件的模板哈希（checksum 口径：渲染前；不连库） |
-| `raw` | 建 raw 表（data-model，幂等） |
-| `raw-list` | 打出 raw 表定义 |
+| `raw` | 建 raw 表（平台，幂等） |
+| `raw-list` | 打出 raw 表定义（纯静态，不连任何东西） |
 | `verify-pg` | DoD：结构在 + 迁移幂等 + 权限边界 |
 | `verify-raw` | DoD：raw 层结构对/写得进/锚点是(ref,hash)/Trino 读得到 |
 | `seed` | 造 20 份假文档进 landing 桶（2 份故意坏的） |
 | `seed-corpus` | 上传 seeds/corpus/ 的真实运维文档（make seed-corpus [ONLY=09]） |
 | `ingest` | 跑一次接入：make ingest SRC=seed_s3_apac [BATCH=batch_...] [FULL=1] |
-| `sources` | 列出注册表里的源 |
+| `sources` | 列出注册表里的源（纯 YAML，不连任何东西） |
 | `verify-ingest` | DoD：接入作业六条（门禁/幂等/锚点/提交式推进/失败可见/跨引擎） |
+| `env-check` | 校验栈/环境/地址组合（k8s 模式禁止 localhost） |
 | `plan` | SQLMesh 只出计划不落库：看它打算做什么 |
+| `plan-dev` | 在 dev 环境试跑（不落 prod 视图、不 apply）：改完 SQL 先看这个 |
 | `transform` | 重算 bronze（FULL 模型 + 外部表变了必须显式触发）；会连带重算下游 |
+| `audit` | 跑 SQLMesh audits（prod；GitHub bot 不跑 audits） |
+| `verify-audit` | DoD：关键模型 audits（同 make audit） |
+| `deploy` | 生产发布：plan → schedule-off → transform → schedule-on → verify；DRY=1 只打印 |
 | `verify-bronze` | DoD：薄切下游（稳定名字/口径对/去重真生效/无改动不重刷） |
 | `verify-silver` | DoD：silver 当前态（口径/一对象一行/upsert 不追加/重建不丢） |
+| `verify-mig` | DoD：mig 层（Spark 作业）产出与独立对照物一致 —— 含空壳判据（0 snapshot/0 file） |
+| `verify-mig-flex` | DoD：flex 当前态（Spark）vs raw 镜像最新态（双向 EXCEPT + 判别力自检） |
+| `verify-shell` | DoD：视图不得指向空壳；未引用空壳数应为 0 |
+| `mig-flex` | flex 业务线：增量镜像 → SQLMesh Spark gateway 当前态 |
 | `parse` | 解析正文并重切：字节 → bronze.doc_text → silver.doc_chunk |
 | `verify-parse` | DoD：解析与切片（失败可见/块数同口径/锚点逐字回指/id 稳定） |
 | `verify-anchor` | DoD：证据锚点（双向覆盖 / resolved 有判别力 / locator 结构受控 / 跨实现取证） |
@@ -53,20 +64,23 @@
 | `verify-trace` | DoD：埋点（三段 span 结构 / 父子关系 / trace_id 全链路 / 降级≠ERROR / 无 SDK 退化） |
 | `verify-labelkit` | DoD：标注辅助（fill 是文本手术不吞注释 / 拒写不存在锚点 / 同文副本整组） |
 | `verify-retire` | DoD：退役清单（退役真的不进索引 / 可撤销 / 只扫测试源 / 理由必填） |
+| `verify-fixture` | DoD：夹具层（回放缺了要响 / record 复用不覆盖 / 键跟着输入变 / 后缀只在报告口径） |
 | `verify-rollback` | DoD：还原（两个读者一起动 / 三件套 / 单门改会被抓到 / 拒绝不留半成品） |
 | `verify-release-state` | DoD：发布态自洽（自称的版本真的存在 / 链条闭合 / 悬空会被抓到 / 复原不多做） |
 | `verify-checklist` | DoD：上线清单两层分离（判定层是纯函数 / 每个分支都构造得出来 / 取数失败≠通过） |
 | `verify-recycle` | DoD：索引批次回收（plan 只读 / 删干净 / 账留痕 / 没有可回目标时整批不删） |
 | `verify-refgc` | DoD：引用回收（分类是纯函数 / keep 按源分组 / 证据挡住 / 真删只删计划里的） |
 | `verify-split` | DoD：dev/holdout 切分与融合调优（切分声明式 / holdout 不许调参 / 门槛作用域 / 单路能拒答） |
+| `verify-judge` | DoD：生成侧判定机制（默认关不变 / 灰区判据 / 无能力不冒充 / 预算 / fail-open / 不带引用拒答） |
 | `tune` | 调融合参数：make tune [GRID=quick\|full] |
 | `eval-split` | 按切分跑评测：make eval-split SPLIT=dev [MODE=hybrid] |
 | `svc-rollback` | 服务回滚：ROLLBACK=check\|list\|history\|to <id>\|align-data\|restore\|writers（窗口体检：谁可能在写） |
 | `data-files` | 数据文件校验：逐个 HEAD manifest 声明的 parquet（JSON=1 看全结构） |
 | `recycle` | 回收索引批次：make recycle RECYCLE=plan\|apply [KEEP=1] [BEFORE=2026-12-07T07:00] |
 | `refgc` | 引用回收：make refgc REFGC=plan\|apply\|audit [KEEP=20] [BEFORE=...] [TIER=safe\|aged] |
+| `tablegc` | 空壳物理表清理：默认只读；APPLY=1 才删 |
 | `alert-test` | 告警通道自检：真发一条假告警。没配=退 2，发失败=退 1，发出去了=退 0 |
-| `gate` | 跑回归门：make gate [MODE=hybrid] [K=5] [BASELINE=eval_xxx] [JSON=1] |
+| `gate` | 跑回归门：make gate [MODE=hybrid] [K=n 覆盖] [BASELINE=eval_xxx] [JSON=1] [RECORD=1] |
 | `ledger` | 看三个新指标：make ledger [ORIGIN=api] [WINDOW=7 days] |
 | `badcases` | 看还没处理的坏例（按严重度倒序） |
 | `replay` | 回放一次检索：make replay TID=<trace_id> |
@@ -74,7 +88,7 @@
 | `purge-verify` | 清掉 verify 来源的台账（api 拒清） |
 | `refresh-index` | 回归开头重建索引（不写退役记录：探针隔离已由 serving 闸负责） |
 | `prune-verify` | 探针批次只留最新 3 批（不会碰 serving: true 的源） |
-| `eval` | 跑一遍评测：make eval [GOLDEN=path] [MODE=hybrid] [K=5] [PUB=1]；CMP=1 三路对比 |
+| `eval` | 跑一遍评测：make eval [GOLDEN=path] [MODE=hybrid] [K=n 覆盖] [PUB=1] [RECORD=1] [REAL=1] |
 | `label` | 列出未标注 case 的候选锚点（不改文件）：make label [CASE=e-001] [K=5] |
 | `label-check` | 标注体检：锚点在不在当前批次 / 同文副本填全没 |
 | `label-pick` | 写入标注：make label-pick CASE=e-001 ANCHORS=anc_xxx[,anc_yyy] |
@@ -98,6 +112,7 @@
 | `schedule-off` | 关掉定时（状态改成 STOPPED，daemon 重新起来也不会跑） |
 | `schedule-on` | 重新打开定时 |
 | `orchestrate` | 跑一次编排链（raw → bronze → silver）：make orchestrate [SRC=seed_verify] [FULL=1] |
+| `orchestrate-flex` | 跑一次 flex 业务线（镜像 → Spark 当前态） |
 | `verify-orchestration` | DoD：依赖真 / 落库即触发 / 失败不下传 / 空转被拦住 / 传播不重算 |
 | `verify-multi` | DoD：多源（共存不覆盖/水位隔离/缺省按源/跨源同内容不互吃/下游不改 SQL） |
 | `verify-ticket` | DoD：加一张表（结构/门禁/业务键幂等/bronze 对齐/旧表不动） |
@@ -105,10 +120,11 @@
 | `verify-state` | DoD：state 介质（在 PG 的独立库/跨进程记得住/双向权限边界/不混库） |
 | `verify-run-storage` | DoD：run storage 在 PG / CLI 的 run 进库 / 本地 SQLite 已退休 / 四向权限 |
 | `verify-schedule` | DoD：定时真会跑（定义/配置不退化/心跳进 PG/tick 产生 run/asset 集合对/不改坏数据） |
+| `verify-isolation` | DoD：回归不改变生产状态（数据版本退得回去 / ready 翻得回去 / 收尾一致） |
 | `verify-retry-alert` | DoD：失败之后会怎样（重试真发生/失败产告警/成功不产/webhook 真发出/通道挂了不炸） |
 | `verify-daemon` | DoD：常驻真常驻（容器在跑/kill 后自己回来/心跳进 PG/容器没退回 SQLite） |
 | `race-probe` | 取证（不是 DoD）：多个 plan 同时跑会怎样；跑在 state 克隆库上，不碰真库 |
-| `verify` | 三十四项 DoD 都跑（含 SLOW=1 / EVAL=1 两笔慢账） |
+| `verify` | 四十项 DoD 都跑（含 SLOW=1 / EVAL=1 两笔慢账）；跑完把生产状态退回去 |
 | `verify-quick` | 日常回归：服务层十几项（跳过 dagster 四兄弟 / 全量重建 / 1 万条基准） |
 | `tag` | 给 main 打 tag（回滚前 / 发版 / 想回看某点）：make tag NAME=release_2026_12_03 |
 | `refs` | 列出所有 branch / tag |

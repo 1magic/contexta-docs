@@ -84,6 +84,6 @@ CONTEXTA_OTEL_EXPORT=file|console|otlp
 
 ## 延伸阅读
 
-- 台账与坏例：[ADR 0007](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0007-request-ledger.md)
+- 台账与坏例：[ADR 0007](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0007-request-ledger.md)
 - 发布与回滚：[发布与回滚](release-rollback.md)
 - 评测口径：[评测与回归门](evaluation-gate.md)

@@ -71,7 +71,7 @@ insufficient_evidence   没法比 —— 基线是 null，或根本没有基线
 （「把题改简单了」和「把及格线调低了」效果相同）。没有基线时改判绝对下限
 （`first_release`），避免「没基线 → 不给结论 → 发布被拒 → 永远没基线」的死锁。
 
-详见 [ADR 0008](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0008-regression-gate.md)。
+详见 [ADR 0008](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0008-regression-gate.md)。
 
 ## 常用命令
 

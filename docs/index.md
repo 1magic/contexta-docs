@@ -7,8 +7,8 @@
 
 | 仓 | 独占写入 | 一句话 |
 | --- | --- | --- |
-| [`contexta-data-model`](https://github.com/1magic/contexta-data-model) | Iceberg 全部表（raw / bronze / silver / gold） | 数据真相的生产者 |
-| [`contexta-data-platform`](https://github.com/1magic/contexta-data-platform) | PG 全部表（idx / ops / gov）+ 对外 API | 服务态的生产者 |
+| [`contexta-data-model`](https://github.com/1magic/contexta-data-model) | 模型包：`manifest.yaml`、`sqlmesh/models`、`schemas/`、`spark/` 作业、模型测试 | 数据开发交付的代码输入 |
+| [`contexta-data-platform`](https://github.com/1magic/contexta-data-platform) | 接入、解析提取、目录/建表、运行时、编排、服务、发布与观测（写 Iceberg 与 PG） | 平台运行时与治理 |
 
 跨仓只穿过两样东西：**catalog 里的表** 和 **Dagster asset key**。代码、配置、镜像都不算依赖。
 
@@ -18,41 +18,49 @@
 %%{init: {"themeVariables": {"fontSize": "16px"}, "flowchart": {"useMaxWidth": true, "htmlLabels": true, "nodeSpacing": 28, "rankSpacing": 38, "padding": 10}}}%%
 flowchart TB
   SRC["外部源：对象存储 / 业务库"]
-
-  subgraph DM["data-model 仓 · 数据真相的生产者"]
-    direction TB
-    ING["接入作业<br/>fetch → gate → land → record"]
-    SM["SQLMesh<br/>bronze / silver / gold"]
-    ICE[("Iceberg 表<br/>raw / bronze / silver / gold")]
-    STORE["Nessie + MinIO<br/>目录 / 数据文件"]
-  end
-
-  subgraph DP["data-platform 仓 · 服务态的生产者"]
-    direction TB
-    DAG["Dagster<br/>调度 / 重试 / 告警"]
-    PG[("PostgreSQL<br/>idx · ops · gov")]
-    API["FastAPI<br/>搜索 / 问答 / 工具"]
-  end
-
-  MIG["migration/（迁移参照）"]
   USER["使用者 / 下游"]
 
-  SRC --> ING
-  ING --> ICE
-  SM --> ICE
-  ICE --- STORE
-  DAG -.->|asset key| ING
-  DAG -.->|asset key| SM
-  ICE -->|catalog 表| PG
+  subgraph DM["data-model 仓 · 模型包（代码输入）"]
+    direction TB
+    MAN["manifest.yaml + schemas/"]
+    MOD["sqlmesh/models<br/>bronze / silver / gold / mig"]
+    JOB["spark/ 纯转换作业"]
+    MT["tests/model 模型断言"]
+  end
+
+  subgraph DP["data-platform 仓 · 平台运行时与治理"]
+    direction TB
+    ING["接入 ingest"]
+    PARS["解析提取 parse"]
+    CAT["目录 catalog / 建表"]
+    RT["运行时 runtime<br/>SQLMesh 合成 / Spark 提交"]
+    ORCH["编排 orchestration<br/>Dagster"]
+    ICE[("Iceberg 表<br/>raw / bronze / silver / gold")]
+    PG[("PostgreSQL<br/>idx · ops · gov")]
+    API["服务 serve<br/>API / 索引 / 发布 / 回滚"]
+    EVAL["评测 evals + gate"]
+  end
+
+  SRC --> ING --> ICE
+  PARS --> ICE
+  CAT --> ICE
+  MOD -->|"模型包（main / SHA）"| RT
+  JOB --> RT
+  RT -->|"plan / apply"| ICE
+  ORCH --> ING
+  ORCH --> RT
+  ICE -->|"catalog 表"| API
   PG --> API
+  API --> PG
   API --> USER
-  MIG -.->|迁移参照| SM
+  EVAL --> API
+  MT -->|"模型断言"| ICE
 ```
 
 读图要点：
 
-- **写权边界**：`data-model` 独占写 Iceberg；`data-platform` 独占写 PG（`idx` / `ops` / `gov`）。
-- **跨仓耦合只有两样**：catalog 里的表（`Iceberg → PG 索引`）与 Dagster asset key（调度两侧作业）。
+- **角色边界（ADR 0014）**：`data-model` 只交付模型包（声明 + 转换代码 + 模型测试）；`data-platform` 拥有接入、解析、目录、运行时、编排、发布与观测，并独占写 Iceberg / PG。
+- **跨仓输入**：模型仓 `main`（部署时钉 SHA）作为代码输入进入平台；平台生成 `config.py` / `external_models.yaml` 并执行。
 - **migration 不是仓**：它是工作区根的迁移参照物，迁完可整体归档。
 
 ## 数据流

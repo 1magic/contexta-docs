@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-model/docs/adr/0003-lexical-index.md` @ `055c4f5`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0003-lexical-index.md` @ `c7426a3`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0003：词法索引的形态
 

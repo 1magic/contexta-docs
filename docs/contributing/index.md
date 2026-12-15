@@ -15,7 +15,7 @@
 
 ## 内容所有权
 
-- 表清单、契约、ADR：改在 `contexta-data-model`。
+- 表清单、契约、ADR：改在 `contexta-data-platform`（ADR 0014 起）。
 - Makefile、`.env`、USAGE：改在 `contexta-data-platform`。
 - 迁移盘点：改在工作区 `migration/`。
 - 本站只改解释与组织；权威文件通过同步 / 生成进入，不手抄。

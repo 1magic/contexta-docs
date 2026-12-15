@@ -31,7 +31,7 @@ PG 侧最容易长出没人管的表，每加一张都要过表清单。
 ## 外部表（EXTERNAL）
 
 `raw.*`、`bronze.doc_text` 由 Python 作业写，不由 SQLMesh 算。它们必须在
-`transforms/external_models.yaml` 里声明列，SQLMesh 才知道：
+`manifest.inputs` 里声明、由平台从 catalog 生成 `external_models.yaml`，SQLMesh 才知道：
 
 - 这张表真实存在，别去重建它；
 - schema 变更能在 `plan` 阶段预览，血缘能连上。
@@ -48,7 +48,7 @@ ADR 0001 D1 定死：`raw.doc_asset`，不是 `raw.raw_doc_asset`；`silver.doc_
 
 ## 表清单是契约，不是进度笔记
 
-[`docs/table-catalog.md`](https://github.com/1magic/contexta-data-model/blob/main/docs/table-catalog.md)
+[`docs/table-catalog.md`](https://github.com/1magic/contexta-data-platform/blob/main/catalog/table-catalog.md)
 是签字文件：任何表的增删改名先改这里；改动它等于改契约，**按 ADR 流程走**。
 
 计划里没有、但必须有的第 10 张表 `bronze.doc_text` 就是例子：原本没有任何一层存正文，
@@ -63,6 +63,6 @@ ADR 0001 D1 定死：`raw.doc_asset`，不是 `raw.raw_doc_asset`；`silver.doc_
 
 ## 延伸阅读
 
-- 契约原文：[表清单](https://github.com/1magic/contexta-data-model/blob/main/docs/table-catalog.md)
-- 命名与口径取舍：[ADR 0001](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0001-table-catalog-and-naming.md)
-- 证据锚点为什么独立成表：[ADR 0002](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0002-evidence-anchor.md)
+- 契约原文：[表清单](https://github.com/1magic/contexta-data-platform/blob/main/catalog/table-catalog.md)
+- 命名与口径取舍：[ADR 0001](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0001-table-catalog-and-naming.md)
+- 证据锚点为什么独立成表：[ADR 0002](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0002-evidence-anchor.md)

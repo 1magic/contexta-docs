@@ -19,7 +19,7 @@
 - `redlines` 在发布的同一刻写死（三项都必须是**正数**）。`error_rate: 0` 这种
   看起来严格、永远不触发的红线比没定义更糟。
 
-详见 [ADR 0006](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0006-release-control.md)。
+详见 [ADR 0006](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0006-release-control.md)。
 
 ## 什么时候拒绝发布
 
@@ -56,7 +56,7 @@ idx.index_release WHERE state='ready'                                 检索实�
 
 只改一个的后果是**两边都不报错**：指针说 A 版，检索用 B 版。
 所以回滚必须在一个事务里同时写 `idx` 和 `ops` —— 见
-[ADR 0010](https://github.com/1magic/contexta-data-model/blob/main/docs/adr/0010-rollback-is-two-doors.md)。
+[ADR 0010](https://github.com/1magic/contexta-data-platform/blob/main/docs/adr/0010-rollback-is-two-doors.md)。
 
 ### 三件套：指针 / 索引批次 / 数据版本
 
