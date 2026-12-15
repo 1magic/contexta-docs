@@ -69,6 +69,7 @@ nav:
       - getting-started/index.md
       - 安装: getting-started/installation.md
       - 五分钟上手: getting-started/quickstart.md
+      - 本地栈: getting-started/local-stack.md
       - 第一条链路: getting-started/first-pipeline.md
       - 数据模型开发（0→1）: getting-started/model-development.md
   - 概念:
@@ -77,6 +78,7 @@ nav:
       - 数据分层: concepts/data-layers.md
       - 接入: concepts/ingestion.md
       - 变换: concepts/transforms.md
+      - Spark 与执行引擎: concepts/spark-execution.md
       - 解析与证据: concepts/parsing-evidence.md
       - 检索: concepts/retrieval.md
       - 发布与回滚: concepts/release-rollback.md
@@ -87,6 +89,7 @@ nav:
       - 加一个源: guides/add-a-source.md
       - 加一张表: guides/add-a-table.md
       - 换编码器: guides/switch-embedding.md
+      - 测试与回归: guides/testing.md
       - 迁移一个切片: guides/run-migration-slice.md
       - 运行常驻服务: guides/operate-daemon.md
       - 排障: guides/troubleshoot.md

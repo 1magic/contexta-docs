@@ -21,6 +21,7 @@
 | [数据分层](data-layers.md) | raw / bronze / silver / gold 各存什么、谁加工、EXTERNAL 的代价 |
 | [接入](ingestion.md) | 源注册表、四段式、水位提交、业务键幂等、锚点 |
 | [变换](transforms.md) | SQLMesh 模型层、state 单写者、restate 与变更门禁 |
+| [Spark 与执行引擎](spark-execution.md) | Spark 网关、独立作业、local/k8s 提交、兼容补丁 |
 | [解析与证据](parsing-evidence.md) | 正文怎么进湖仓、切片、锚点为什么独立成表 |
 | [检索](retrieval.md) | 词法 / 向量 / RRF、门槛与拒答 |
 | [发布与回滚](release-rollback.md) | manifest 与指针、两个读者、三件套回滚、回收策略 |
