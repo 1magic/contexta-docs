@@ -1,0 +1,39 @@
+# 环境变量
+
+> 本页由 `scripts/sync.py` 从两侧 `.env.example` 生成，勿手改。
+
+`.env` 不进版本库。真实凭据放本地 `.env` 或环境变量；业务库连接串用 `CONTEXTA_CRED_<REF>_*` 约定（见[接入](../concepts/ingestion.md)）。
+
+## `contexta-data-platform/infra/.env.example` @ `f5a82eb`
+
+| 变量 | 示例 / 默认 | 说明 |
+| --- | --- | --- |
+| `PG_USER` | `contexta` |  |
+| `PG_PASSWORD` | `contexta_dev` |  |
+| `PG_DATABASE` | `contexta` |  |
+| `MODEL_DB_USER` | `contexta_model` | data-model 的接入作业用这个受限角色：只有 ops/gov 三张表的写权限，无 DDL、无 idx。 0004_roles.sql 负责建它；改这里的密码要在 make migrate 之后才会生效。 |
+| `MODEL_DB_PASSWORD` | `contexta_model_dev` |  |
+| `SQLMESH_DB_PASSWORD` | `contexta_sqlmesh_dev` | SQLMesh state 库（sqlmesh 库）的专用角色。和 contexta_model 的权限方向**正好相反**： 它只能碰自己的 state，绝不该能写业务表。 conf/pg/pg-init.sql 负责建它并同步密码 —— **每次 make up 都会同步一遍**，改完直接 up。 |
+| `DAGSTER_DB_PASSWORD` | `contexta_dagster_dev` | Dagster run storage 库（dagster 库）的专用角色。它是**库 owner**：控制面要自己建表。 换成 PG 之前这里是 .dagster/history/runs.db（SQLite）—— 单进程能用， webserver + daemon 两个进程共用同一个 SQLite 会锁争用。上 daemon 前必须换。 |
+| `DAGSTER_PG_HOST` | `localhost` | Dagster 连 PG 的主机名。**必须在这里给默认值**：dagster.yaml 用的是 {env: DAGSTER_PG_HOST}， 变量没定义时 Dagster 会在加载配置时就报错（不是退回默认值，是直接起不来）。 宿主机（make orchestrate / make dagster）→ localhost 容器里（compose 的 dagster-daemon）→ host.docker.internal（容器自己的 localhost 连不到宿主机） 同一个变量、两种取值，靠环境区分，不靠两份配置文件。 |
+| `S3_ACCESS_KEY` | `minioadmin` |  |
+| `S3_SECRET_KEY` | `minioadmin` |  |
+| `S3_BUCKET` | `contexta` |  |
+| `CONTEXTA_EMBEDDING_MODEL` | `（空）` | 编码器。留空 = mock-hash-v1（字面相似，不烧额度、不联网）。 **换真模型只改这一行是不够的**：compose 的 dagster-daemon 必须显式透传它 （容器里没有 .env），否则宿主机建的批次用的是新模型、容器里定时跑的 `build_index` 用的是 mock，而两边批次号不同 —— mock 批次会把 ready 指针顶回去， 不报错、不红，向量悄悄变回字面相似。坑 89 / 坑 87 同一个模子。 换模型的完整作业顺序（重量门槛、恢复放宽的断言、换 eval 基线）见 data-platform/infra/EMBEDDING_SWITCH.md —— 只改这一行会让 DoD 一片红， 而红的原因全是「预期内但没按顺序做」。 |
+
+## `contexta-data-model/.env.example` @ `055c4f5`
+
+| 变量 | 示例 / 默认 | 说明 |
+| --- | --- | --- |
+| `CONTEXTA_CATALOG_URI` | `http://localhost:19120/iceberg/` |  |
+| `CONTEXTA_WAREHOUSE` | `s3://contexta/warehouse` |  |
+| `S3_ENDPOINT` | `http://localhost:9000` |  |
+| `S3_ACCESS_KEY` | `minioadmin` |  |
+| `S3_SECRET_KEY` | `minioadmin` |  |
+| `S3_REGION` | `us-east-1` |  |
+| `PG_HOST` | `localhost` | 受限角色：只有 ops/gov 三张表的写权限，没有 DDL、没有 idx |
+| `PG_PORT` | `5432` |  |
+| `PG_USER` | `contexta_model` |  |
+| `PG_PASSWORD` | `contexta_model_dev` |  |
+| `PG_DATABASE` | `contexta` |  |
+
