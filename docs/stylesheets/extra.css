@@ -1,5 +1,5 @@
 /* Mermaid 由 Material 渲染进 shadow DOM：
-   图内尺寸由 Mermaid 的 useMaxWidth=false 控制，这里只让超宽图横向滚动而不是缩小。 */
+   图按容器宽度缩放（useMaxWidth=true），这里留横向滚动作为窄屏兜底。 */
 .md-typeset .mermaid {
   overflow-x: auto;
   overflow-y: hidden;

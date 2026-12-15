@@ -15,27 +15,27 @@
 ## 双仓架构图
 
 ```mermaid
-%%{init: {"themeVariables": {"fontSize": "18px"}, "flowchart": {"useMaxWidth": false, "htmlLabels": true, "nodeSpacing": 36, "rankSpacing": 48, "padding": 12}}}%%
+%%{init: {"themeVariables": {"fontSize": "16px"}, "flowchart": {"useMaxWidth": true, "htmlLabels": true, "nodeSpacing": 28, "rankSpacing": 38, "padding": 10}}}%%
 flowchart TB
-  SRC["外部源<br/>对象存储 / 业务库"]
+  SRC["外部源：对象存储 / 业务库"]
 
   subgraph DM["data-model 仓 · 数据真相的生产者"]
     direction TB
     ING["接入作业<br/>fetch → gate → land → record"]
     SM["SQLMesh<br/>bronze / silver / gold"]
     ICE[("Iceberg 表<br/>raw / bronze / silver / gold")]
-    STORE["Nessie + MinIO<br/>目录 commit / 数据文件"]
+    STORE["Nessie + MinIO<br/>目录 / 数据文件"]
   end
 
   subgraph DP["data-platform 仓 · 服务态的生产者"]
     direction TB
     DAG["Dagster<br/>调度 / 重试 / 告警"]
-    PG[("PostgreSQL<br/>idx 索引 · ops 发布/台账 · gov 治理")]
-    API["FastAPI<br/>搜索 / 问答 / 工具调用"]
+    PG[("PostgreSQL<br/>idx · ops · gov")]
+    API["FastAPI<br/>搜索 / 问答 / 工具"]
   end
 
-  MIG["migration/<br/>旧平台参照物（不属于任何仓）"]
-  USER["使用者 / 下游系统"]
+  MIG["migration/（迁移参照）"]
+  USER["使用者 / 下游"]
 
   SRC --> ING
   ING --> ICE
