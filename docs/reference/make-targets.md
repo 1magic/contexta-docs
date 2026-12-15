@@ -1,9 +1,9 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/infra/Makefile` @ `c7426a3`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/infra/Makefile` @ `859841d`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # make 目标
 
-共 127 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
+共 128 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
 
 | 目标 | 说明 |
 | --- | --- |
@@ -31,20 +31,21 @@
 | `sources` | 列出注册表里的源（纯 YAML，不连任何东西） |
 | `verify-ingest` | DoD：接入作业六条（门禁/幂等/锚点/提交式推进/失败可见/跨引擎） |
 | `env-check` | 校验栈/环境/地址组合（k8s 模式禁止 localhost） |
+| `compose-sqlmesh` | 把模型包合成到运行时 SQLMesh 工程（ADR 0014） |
 | `plan` | SQLMesh 只出计划不落库：看它打算做什么 |
 | `plan-dev` | 在 dev 环境试跑（不落 prod 视图、不 apply）：改完 SQL 先看这个 |
 | `transform` | 重算 bronze（FULL 模型 + 外部表变了必须显式触发）；会连带重算下游 |
 | `audit` | 跑 SQLMesh audits（prod；GitHub bot 不跑 audits） |
 | `verify-audit` | DoD：关键模型 audits（同 make audit） |
 | `deploy` | 生产发布：plan → schedule-off → transform → schedule-on → verify；DRY=1 只打印 |
-| `verify-bronze` | DoD：薄切下游（稳定名字/口径对/去重真生效/无改动不重刷） |
-| `verify-silver` | DoD：silver 当前态（口径/一对象一行/upsert 不追加/重建不丢） |
+| `verify-bronze` | DoD：薄切下游（平台结构/去重/不重刷 + 模型口径） |
+| `verify-silver` | DoD：silver 当前态（平台结构/upsert/重建 + 模型口径） |
 | `verify-mig` | DoD：mig 层（Spark 作业）产出与独立对照物一致 —— 含空壳判据（0 snapshot/0 file） |
 | `verify-mig-flex` | DoD：flex 当前态（Spark）vs raw 镜像最新态（双向 EXCEPT + 判别力自检） |
 | `verify-shell` | DoD：视图不得指向空壳；未引用空壳数应为 0 |
 | `mig-flex` | flex 业务线：增量镜像 → SQLMesh Spark gateway 当前态 |
 | `parse` | 解析正文并重切：字节 → bronze.doc_text → silver.doc_chunk |
-| `verify-parse` | DoD：解析与切片（失败可见/块数同口径/锚点逐字回指/id 稳定） |
+| `verify-parse` | DoD：解析与切片（平台解析/端到端 + 模型切片断言） |
 | `verify-anchor` | DoD：证据锚点（双向覆盖 / resolved 有判别力 / locator 结构受控 / 跨实现取证） |
 | `index` | 建两路索引：silver.doc_chunk → idx.chunk_lexical + idx.chunk_embedding（语料没变就空转） |
 | `index-force` | 强制重建索引（改了抽取/规范化逻辑 / 换了编码器之后用） |
@@ -116,7 +117,7 @@
 | `verify-orchestration` | DoD：依赖真 / 落库即触发 / 失败不下传 / 空转被拦住 / 传播不重算 |
 | `verify-multi` | DoD：多源（共存不覆盖/水位隔离/缺省按源/跨源同内容不互吃/下游不改 SQL） |
 | `verify-ticket` | DoD：加一张表（结构/门禁/业务键幂等/bronze 对齐/旧表不动） |
-| `verify-ticket-silver` | DoD：工单事实表（生命周期/迟到事件/重开/跨租户不合并/重建安全） |
+| `verify-ticket-silver` | DoD：工单事实表（平台生命周期 fixture + 模型当前态口径） |
 | `verify-state` | DoD：state 介质（在 PG 的独立库/跨进程记得住/双向权限边界/不混库） |
 | `verify-run-storage` | DoD：run storage 在 PG / CLI 的 run 进库 / 本地 SQLite 已退休 / 四向权限 |
 | `verify-schedule` | DoD：定时真会跑（定义/配置不退化/心跳进 PG/tick 产生 run/asset 集合对/不改坏数据） |

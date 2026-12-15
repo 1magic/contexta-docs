@@ -8,7 +8,7 @@
 | 维度 | `make test` | `make verify` / `verify-*` |
 | --- | --- | --- |
 | 回答的问题 | 模块 / 契约在隔离下对不对 | 系统在真实依赖下是否成立 |
-| 位置 | `data-model/tests/` | `data-model/verify/`、`data-platform/verify/` |
+| 位置 | `data-model/tests/` | `data-platform/verify/data/`、`data-platform/verify/` |
 | 依赖 | 无服务（pytest） | 栈已起（PG / MinIO / Nessie / Trino / API / Dagster） |
 | 数据 | 固定 fixture | 自造数据（按 `source_id` / 时间戳隔离） |
 | 典型内容 | 契约 1 正 N 反、凭据解析、连接器、Spark 兼容 | 四段式接入、幂等、锚点、跨引擎、回滚三件套 |
@@ -24,7 +24,7 @@
 ```bash
 cd data-platform/infra
 make test
-# 等价于 pytest data-model/tests -q
+# 等价于 pytest data-platform/tests -q（模型静态契约另跑 pytest data-model/tests）
 ```
 
 现有内容包括契约测试（`tests/contract/`）、凭据与连接器测试、Spark 提交与
@@ -58,7 +58,7 @@ make verify-rag
 
 ## 怎么新增一个 verify
 
-1. 在 `data-model/verify/`（或 `data-platform/verify/`）建 `mXX_<name>.py`；
+1. 在 `data-platform/verify/data/`（或 `data-platform/verify/`）建 `mXX_<name>.py`；
 2. 脚本开头用模块 docstring 写清「验什么、怎么自己造数据、退出码」；
 3. **自造数据**：带时间戳 / 随机后缀，按测试 `source_id` 隔离，不依赖历史状态；
 4. 断言要**可证伪**：不只验「成功路径」，还要构造反例（改坏一位、关掉门槛、

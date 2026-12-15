@@ -33,7 +33,7 @@ Delta→Iceberg、平台调度→Dagster）。
 | --- | --- | --- |
 | 表定义 | `data-platform/lakehouse/mig_tables.py` | Spark 清洗作业的出口；列与分区**逐项照抄** raw，便于对拍 |
 | Spark 作业 | `data-model/mig/<job>.py` | 作业只关心「有 SparkSession、SQL、写表」 |
-| 提交层 | `data-model/mig/submit.py` | 本地 / k8s 两种提交方式，`CONTEXTA_SPARK_SUBMIT_MODE` 切换 |
+| 提交层 | `data-platform/runtime/spark/submit.py` | 本地 / k8s 两种提交方式，`CONTEXTA_SPARK_SUBMIT_MODE` 切换 |
 | 外部表声明 | `manifest.inputs` → 平台生成 `external_models.yaml` | 声明 mig 表为 EXTERNAL，让 SQLMesh 接上下游 DAG |
 | SQLMesh 模型 | `sqlmesh/models/mig/<name>.sql` | `gateway spark`、`dialect spark`、`kind FULL` |
 
@@ -62,7 +62,7 @@ cd ../../data-model
 ```
 
 判据：新旧输出逐行一致。作业跑绿只证明「写进去了」，证明不了「写得对」。
-把这组对比写进 `data-model/verify/` 的脚本并在 Makefile 加目标，纳入回归。
+把这组对比写进 `data-platform/verify/data/` 的脚本并在 Makefile 加目标，纳入回归。
 
 ## 6. 注意
 

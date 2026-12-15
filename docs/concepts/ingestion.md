@@ -5,7 +5,7 @@
 
 ## 源注册表
 
-一个源 = `data-model/sources/<source_id>.yaml`（`ingest.registry` 只读顶层 `*.yaml`）：
+一个源 = `data-platform/sources/<source_id>.yaml`（`ingest.registry` 只读顶层 `*.yaml`）：
 
 ```yaml
 source_id: biz_events          # 必须等于文件名

@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/infra/USAGE.md` @ `c7426a3`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/infra/USAGE.md` @ `859841d`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # Contexta 使用手册
 
@@ -10,6 +10,8 @@
 >
 > **开发到发布的流程契约**（环境、生命周期、并发/回滚、P2/P3/P4 接口）见
 > [`WORKFLOW.md`](https://github.com/1magic/contexta-data-platform/blob/main/infra/WORKFLOW.md)；本文只讲“怎么用”。
+>
+> **ADR 0014 起模型边界已改**：`data-model` 只放模型包；SQLMesh 运行时工程由 `ctx model compose` 合成（见 `docs/plans/model-platform-boundary-migration.md`）。
 
 ---
 

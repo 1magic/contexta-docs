@@ -12,7 +12,7 @@
 
 ## 1. 放一批文档
 
-真实运维手册（15 篇，源文件在 `data-model/seeds/corpus/`）：
+真实运维手册（15 篇，源文件在 `data-platform/seeds/corpus/`）：
 
 ```bash
 make seed-corpus

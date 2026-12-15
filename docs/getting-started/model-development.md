@@ -147,8 +147,8 @@ cd data-platform/infra
 make test
 ```
 
-等价于 `pytest data-model/tests -q`，不连任何服务。新增契约时在
-`data-model/tests/contract/` 里保持 **1 正 N 反**，并且反例要断言「拦在哪个字段」——
+`make test` 等价于 `pytest data-platform/tests -q`（模型静态契约另跑 `pytest data-model/tests -q`），不连任何服务。新增契约时在
+`data-platform/tests/contract/` 里保持 **1 正 N 反**，并且反例要断言「拦在哪个字段」——
 只断言「失败了」的测试，字段被改松后照样绿。
 
 ### 2.2 声明层静态守卫
@@ -196,7 +196,7 @@ python ../../data-platform/verify/plan_guard.py --plan /tmp/sqlmesh-plan.txt
 
 ### 2.4 模型口径验收
 
-给新模型写一条 verify 脚本（放在 `data-model/verify/`，在 Makefile 加一个 `verify-*` 目标），
+给新模型写一条 verify 脚本（放在 `data-platform/verify/data/`，在 Makefile 加一个 `verify-*` 目标），
 把它纳入回归。断言至少覆盖：
 
 - **口径**：与手工对账 SQL 的结果逐行一致（不只看总数）；
@@ -220,7 +220,7 @@ make verify         # 全量 34 项（含慢账）
 ```text
 data-model/sqlmesh/models/gold/support_kpi.sql     # 模型
 data-platform/catalog/table-catalog.md                # 契约（先改）
-data-model/verify/mXX_support_kpi.py                  # 新增口径验收
+data-model/tests/model/support_kpi.py                  # 新增口径验收
 data-model/tests/... + data-platform/contracts/      # 仅新增契约/测试时
 data-platform/infra/Makefile                          # 仅新增 verify 目标时
 ```
@@ -241,7 +241,7 @@ git commit -m "feat(model): 新增 gold.support_kpi 客服工单日指标"
 
 ## 4. CI/CD：PR 上会发生什么
 
-PR 由 `data-model/.github/workflows/model-ci.yml` 触发，两个 job：
+PR 由 `data-model/.github/workflows/ci.yml`（调用平台 `model-check.yml`） 触发，两个 job：
 
 ### 4.1 `static`：便宜的声明层门禁（不连服务）
 

@@ -12,7 +12,7 @@
 
 ## 1. 改契约：表清单
 
-编辑 `data-model/docs/table-catalog.md`：补实际表名、列、写入者、状态。
+编辑 `data-platform/catalog/table-catalog.md`：补实际表名、列、写入者、状态。
 表清单是签字文件，改动等于改契约。
 
 ## 2. 新表需要补的三处
@@ -62,7 +62,7 @@ make test              # 契约测试（不连服务）
 python ../data-platform/verify/plan_guard.py --static   # 工作区根执行更直观
 ```
 
-口径验收：在 `data-model/verify/` 加脚本、在 Makefile 加 `verify-*` 目标，至少覆盖
+口径验收：在 `data-platform/verify/data/` 加脚本、在 Makefile 加 `verify-*` 目标，至少覆盖
 对账 / 幂等 / 边界 / 维度；然后跑 `make verify-quick`。
 
 ## 5. 提交与 CI

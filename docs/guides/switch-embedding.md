@@ -38,9 +38,9 @@
 | --- | --- | --- | --- |
 | 1 | 向量相关度门槛 | `0.20` | `serve/fusion.py` `DEFAULT_CUTOFFS` |
 | 2 | 门槛作用域 | `query` | 不用重量，别动 |
-| 3 | `m15 ⑥` 判据 | 放宽为 top-5 有一条相关 | `verify/m15_vector_index.py` |
-| 4 | `m16 ⑧` 间隔 | 放宽为 `gap > 0` | `verify/m16_hybrid_rrf.py` |
-| 5 | `refusal_accuracy` 下限 | `0.0`（判定开为 `0.80`） | `data-model/evals/gate.yaml` |
+| 3 | `m15 ⑥` 判据 | 放宽为 top-5 有一条相关 | `data-platform/verify/m15_vector_index.py` |
+| 4 | `m16 ⑧` 间隔 | 放宽为 `gap > 0` | `data-platform/verify/m16_hybrid_rrf.py` |
+| 5 | `refusal_accuracy` 下限 | `0.0`（判定开为 `0.80`） | `data-platform/evals/gate.yaml` |
 | 6 | `top_k_hit_rate` 下限 | `0.65` | `gate.yaml` |
 | 7 | 调参网格 cutoff 取值 | `[0.0, 0.05, 0.10, 0.15, 0.20]` | `serve/tune.py` |
 | 8 | 维度 | `1024` | `embedding.py` + 迁移 `0009` |

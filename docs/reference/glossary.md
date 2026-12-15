@@ -23,7 +23,7 @@
 | **refgc** | 引用回收：删 tag 不删数据，保护有证据指向的引用 |
 | **retire（退役）** | 把 `serving: false` 源的副本从索引收起，不删 raw / silver 行 |
 | **DoD** | Definition of Done；`make verify-*` 每条对应一组可证伪的断言 |
-| **金标集** | 带人工标注锚点的评测题集（`data-model/evals/`） |
+| **金标集** | 带人工标注锚点的评测题集（`data-platform/evals/`） |
 | **dev / holdout** | 金标集切分：dev 调参，holdout 只出结论（只跑一次） |
 | **回归门（gate）** | 以上一版为基线判断退化；结论三态 + 退出码 0/1/2/3 |
 | **请求台账** | `ops.chat_log`（事实，append-only）与 `ops.bad_case`（待办） |

@@ -4,7 +4,7 @@
 
 `.env` 不进版本库。真实凭据放本地 `.env` 或环境变量；业务库连接串用 `CONTEXTA_CRED_<REF>_*` 约定（见[接入](../concepts/ingestion.md)）。
 
-## `contexta-data-platform/infra/.env.example` @ `c7426a3`
+## `contexta-data-platform/infra/.env.example` @ `859841d`
 
 | 变量 | 示例 / 默认 | 说明 |
 | --- | --- | --- |
@@ -32,20 +32,4 @@
 | `CONTEXTA_LLM_MODE` | `（空）` | ── 测试夹具（2026-12-09）──────────────────────────────────────────────── `make eval` / `make gate` **默认走 replay**，不读这里 —— 默认值写在 Makefile。 只有想覆盖默认行为时才在 .env 里设。 live 真调用，不读不写（生产就是它；也是 `serve/api.py` 的行为） replay 只读夹具，缺了直接报错，**不静默退回真调用** record 真调用 + 写盘；已有夹具复用，除非 CONTEXTA_FIXTURE_REFRESH=1 为什么不设成默认 replay：默认值改变是危险动作，而测试入口是明确的、 可断言的地方。生产路径一行不动。 夹具目录默认 `data-platform/fixtures/`，进 git、可 diff。 |
 | `CONTEXTA_FIXTURE_DIR` | `（空）` |  |
 | `CONTEXTA_FIXTURE_REFRESH` | `（空）` |  |
-
-## `contexta-data-model/.env.example` @ `8986ffc`
-
-| 变量 | 示例 / 默认 | 说明 |
-| --- | --- | --- |
-| `CONTEXTA_CATALOG_URI` | `http://localhost:19120/iceberg/` |  |
-| `CONTEXTA_WAREHOUSE` | `s3://contexta/warehouse` |  |
-| `S3_ENDPOINT` | `http://localhost:9000` |  |
-| `S3_ACCESS_KEY` | `minioadmin` |  |
-| `S3_SECRET_KEY` | `minioadmin` |  |
-| `S3_REGION` | `us-east-1` |  |
-| `PG_HOST` | `localhost` | 受限角色：只有 ops/gov 三张表的写权限，没有 DDL、没有 idx |
-| `PG_PORT` | `5432` |  |
-| `PG_USER` | `contexta_model` |  |
-| `PG_PASSWORD` | `contexta_model_dev` |  |
-| `PG_DATABASE` | `contexta` |  |
 

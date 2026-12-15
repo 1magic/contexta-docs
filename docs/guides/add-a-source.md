@@ -5,7 +5,7 @@
 
 ## 1. 写源 YAML
 
-`data-model/sources/<source_id>.yaml`，文件名必须等于 `source_id`。
+`data-platform/sources/<source_id>.yaml`，文件名必须等于 `source_id`。
 
 对象存储（S3）：
 
@@ -74,8 +74,8 @@ S3 默认走湖仓的 `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY`；要接另�
 
 先看是否复用已有契约（`doc_asset` / `ticket_event`）。若要新增：
 
-1. `data-model/contracts/data/<name>.schema.json`（JSON Schema 2020-12）；
-2. `data-model/tests/contract/` 加 **1 正 N 反** 测试（反例断言「拦在哪个字段」）；
+1. `data-platform/contracts/data/<name>.schema.json`（JSON Schema 2020-12）；
+2. `data-platform/tests/contract/` 加 **1 正 N 反** 测试（反例断言「拦在哪个字段」）；
 3. `lakehouse/raw_tables.py` 定义 raw 表；
 4. 新外部表加进 `manifest.inputs`（平台从 catalog 生成声明，`plan_guard --static` 校验）；
 5. 必要时给解析 / 变换补模型 —— 见[加一张表](add-a-table.md)。

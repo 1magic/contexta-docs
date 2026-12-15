@@ -4,7 +4,7 @@
 
 ## 解析：从内容版本到正文
 
-解析作业（`data-model/parse/`）的输入是 `bronze.doc_asset`，不是 `silver.doc_object`：
+解析作业（`data-platform/parse/`）的输入是 `bronze.doc_asset`，不是 `silver.doc_object`：
 
 - 解析的对象是**内容版本**（`asset_id` 是内容指纹），同一个文件改过三版就是三行；
 - 锚点一旦指向某个 chunk，必须钉在**当时那一版内容**上；从当前态切，历史版本就再也解不出来。
