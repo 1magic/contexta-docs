@@ -15,54 +15,44 @@
 ## 双仓架构图
 
 ```mermaid
-flowchart LR
-  SRC["源：对象存储 / 业务库"]:::external
+%%{init: {"themeVariables": {"fontSize": "18px"}, "flowchart": {"useMaxWidth": false, "htmlLabels": true, "nodeSpacing": 36, "rankSpacing": 48, "padding": 12}}}%%
+flowchart TB
+  SRC["外部源<br/>对象存储 / 业务库"]
 
-  subgraph WS["工作区 Contexta（根目录不是 git 仓）"]
-    direction LR
-
-    subgraph DM["data-model 仓 · 数据真相的生产者"]
-      direction TB
-      ING["接入作业<br/>fetch → gate → land → record"]
-      SM["SQLMesh 模型<br/>bronze / silver / gold"]
-      ICE[("Iceberg 表<br/>raw / bronze / silver / gold")]
-      NES["Nessie<br/>branch / tag / commit"]
-      OBJ[("MinIO<br/>数据文件 / landing 桶")]
-    end
-
-    subgraph DP["data-platform 仓 · 服务态的生产者"]
-      direction TB
-      DAG["Dagster<br/>调度 / 重试 / 告警"]
-      IDX[("PG idx<br/>词法 + 向量索引")]
-      OPS[("PG ops / gov<br/>发布 / 台账 / 治理")]
-      API["FastAPI<br/>/rag/answer 等"]
-    end
-
-    MIG["migration/<br/>旧平台参照物（不属于任何仓）"]:::external
+  subgraph DM["data-model 仓 · 数据真相的生产者"]
+    direction TB
+    ING["接入作业<br/>fetch → gate → land → record"]
+    SM["SQLMesh<br/>bronze / silver / gold"]
+    ICE[("Iceberg 表<br/>raw / bronze / silver / gold")]
+    STORE["Nessie + MinIO<br/>目录 commit / 数据文件"]
   end
 
-  USER["使用者 / 下游系统"]:::external
+  subgraph DP["data-platform 仓 · 服务态的生产者"]
+    direction TB
+    DAG["Dagster<br/>调度 / 重试 / 告警"]
+    PG[("PostgreSQL<br/>idx 索引 · ops 发布/台账 · gov 治理")]
+    API["FastAPI<br/>搜索 / 问答 / 工具调用"]
+  end
+
+  MIG["migration/<br/>旧平台参照物（不属于任何仓）"]
+  USER["使用者 / 下游系统"]
 
   SRC --> ING
   ING --> ICE
   SM --> ICE
-  ICE <--> NES
-  ICE --- OBJ
+  ICE --- STORE
   DAG -.->|asset key| ING
   DAG -.->|asset key| SM
-  ICE -->|catalog 表（唯一跨仓耦合）| IDX
-  IDX --> API
-  API --> OPS
+  ICE -->|catalog 表| PG
+  PG --> API
   API --> USER
   MIG -.->|迁移参照| SM
-
-  classDef external fill:#f5f5f5,stroke:#999
 ```
 
 读图要点：
 
 - **写权边界**：`data-model` 独占写 Iceberg；`data-platform` 独占写 PG（`idx` / `ops` / `gov`）。
-- **跨仓耦合只有两样**：catalog 里的表（`Iceberg → idx`）与 Dagster asset key（调度两侧作业）。
+- **跨仓耦合只有两样**：catalog 里的表（`Iceberg → PG 索引`）与 Dagster asset key（调度两侧作业）。
 - **migration 不是仓**：它是工作区根的迁移参照物，迁完可整体归档。
 
 ## 数据流
