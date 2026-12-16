@@ -5,7 +5,7 @@ SQLMesh 自己维护版本与执行状态。
 
 ## 项目结构
 
-SQLMesh 项目在 `data-model/sqlmesh/`，用 **Python 配置**（`config.py`）而不是 YAML：
+模型仓是标准 SQLMesh 目录 `data-model/sqlmesh/`；运行用的 **Python 配置**（`config.py`）由平台合成，不在模型仓保存：
 
 | 位置 | 作用 |
 | --- | --- |
@@ -58,9 +58,9 @@ SQLMesh 的 state（模型指纹、快照、已执行区间、audits 历史）�
 - 业务角色连不上 state 库，state 角色碰不到业务表；
 - state 丢了等于失去增量水位，重跑会全量重算（能自愈但慢），所以它要进备份范围。
 
-约束：**prod state 只允许单写者**。dev 与 prod 共享物理表，因此 dev 不得 restate；
-CI 里有一段守卫检查 `make plan-dev` 不会向 SQLMesh 传 `--restate-model`。
-（ADR 0013 把「P3 在 plan/run 前拿 Postgres advisory lock」列为硬要求，尚未实现。）
+约束：**prod state 只允许单写者**。dev 与 prod 同一栈：未改动的版本与 prod 复用物理表，
+SQLMesh 会拒绝 dev 对该版本 restate；改动后的 dev 版本生成独立物理表（P0 已通过）。
+`ctx deploy` 有部署文件锁；ADR 0013 要求的 SQLMesh plan/run 前 Postgres advisory lock 仍待实现。
 
 ## 变更门禁
 
@@ -69,7 +69,7 @@ CI 里有一段守卫检查 `make plan-dev` 不会向 SQLMesh 传 `--restate-mod
 | 检查 | 作用 |
 | --- | --- |
 | `plan_guard.py --static` | 不连服务，查声明层漂移（外部表列 ↔ 建表脚本、模型名 ↔ 路径、表引用可解析） |
-| `sqlmesh lint` | 需要测试栈（它会实例化网关） |
+| `sqlmesh lint` | 需要测试栈，在平台合成的运行时工程里跑（它会实例化网关） |
 | `plan_guard.py --plan` | 校验 plan 输出；`(Breaking)` 默认拦，`--allow-breaking` 放行 |
 
 本地与 CI 共用 `data-platform/verify/plan_guard.py`。完整开发流程见

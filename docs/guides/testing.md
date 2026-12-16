@@ -8,12 +8,12 @@
 | 维度 | `make test` | `make verify` / `verify-*` |
 | --- | --- | --- |
 | 回答的问题 | 模块 / 契约在隔离下对不对 | 系统在真实依赖下是否成立 |
-| 位置 | `data-model/tests/` | `data-platform/verify/data/`、`data-platform/verify/` |
+| 位置 | `data-platform/tests/`、`data-model/tests/`（模型行为在 `tests/model/`） | `data-platform/verify/data/`、`data-platform/verify/` |
 | 依赖 | 无服务（pytest） | 栈已起（PG / MinIO / Nessie / Trino / API / Dagster） |
 | 数据 | 固定 fixture | 自造数据（按 `source_id` / 时间戳隔离） |
-| 典型内容 | 契约 1 正 N 反、凭据解析、连接器、Spark 兼容 | 四段式接入、幂等、锚点、跨引擎、回滚三件套 |
-| 耗时 | 秒级 | quick 分钟级；全量含慢账，约 12 分钟 |
-| CI | `model-ci.yml` 的 `static` job 跑 | PR CI **不跑**（需要整套栈） |
+| 典型内容 | 契约 1 正 N 反、凭据解析、连接器、Spark 兼容、manifest 校验 | 四段式接入、幂等、锚点、跨引擎、回滚三件套 |
+| 耗时 | 秒级 | quick 分钟级；全量含慢账，约十几分钟 |
+| CI | 模型仓 PR 调用平台 `model-check.yml` 的 `static` job | PR CI **不跑**（需要整套栈） |
 | 失败含义 | 单测 / 契约破坏 | DoD 条目没过，**或**连不上服务 |
 
 `verify/plan_guard.py` 是第三种东西：本地与 CI 共用的**变更门禁**
@@ -23,22 +23,24 @@
 
 ```bash
 cd data-platform/infra
-make test
-# 等价于 pytest data-platform/tests -q（模型静态契约另跑 pytest data-model/tests）
+make test                         # pytest data-platform/tests -q
+pytest ../data-model/tests -q     # 模型仓契约测试（如 test_manifest.py）
 ```
 
-现有内容包括契约测试（`tests/contract/`）、凭据与连接器测试、Spark 提交与
-SQLMesh 兼容测试。新增契约时保持 **1 正 N 反**，并且反例要断言「拦在哪个字段」——
-只断言「失败了」的测试，在字段被改松后照样绿。
+平台侧内容包括契约测试、凭据与连接器测试、Spark 提交与 SQLMesh 兼容测试；
+模型仓行为测试脚本在 `data-model/tests/model/`，通过 `ctx model test --repo ../data-model`
+（或平台 Makefile 的 verify 目标）注入连接环境执行。新增契约时保持 **1 正 N 反**，
+并且反例要断言「拦在哪个字段」——只断言「失败了」的测试，在字段被改松后照样绿。
 
 ## `make verify` 两档
 
 | 命令 | 范围 | 什么时候跑 |
 | --- | --- | --- |
-| `make verify-quick` | 服务层 18 项，分钟级 | 改完代码先敲 |
-| `make verify` | 全量三十多项，含慢账 | 收工 / 夜间 |
+| `make verify-quick` | 服务层快检（Makefile `QUICK` 列表，当前 20 项），分钟级 | 改完代码先敲 |
+| `make verify` | 全量 `VERIFY_ALL`，含慢账 / 全量调度 / 1 万条向量 | 收工 / 夜间 |
 
 两档不是「宽松版 / 严格版」：quick 少的项会在开始时报出名字，不假装全绿。
+跑测试栈时加 `STACK=test`（例如 `make -C data-platform/infra verify-quick STACK=test`）。
 全量列表以 Makefile 的 `VERIFY_ALL` 为准。单项排查：
 
 ```bash
@@ -46,6 +48,12 @@ make verify-parse
 make verify-index
 make verify-rag
 ```
+
+!!! note "mock 编码器与显式 SKIP"
+    测试栈默认 `CONTEXTA_EMBEDDING_MODEL=`（mock-hash-v1，无真实语义能力）。`verify-vector` /
+    `verify-hybrid` / `verify-gate` / `verify-split` / `verify-judge` 中按真嵌入（bge-m3、门槛 0.58）
+    标定的条目会显式打印 `SKIP` 或跳过并在结尾列「未跑」，不会假装通过；跑 `SLOW=1` / `EVAL=1`
+    或配置真嵌入后再做严格复核。
 
 ## 退出码
 
@@ -70,10 +78,12 @@ make verify-rag
 
 ## 为什么 PR CI 不跑全量 verify
 
-全量 verify 需要真实栈（PG / MinIO / Nessie / Trino），其中还有等 cron tick、
-清空重建索引、灌 1 万条建 HNSW 这类慢账。PR 上的 `model-ci.yml` 只跑：
+全量 verify 需要真实栈（PG / MinIO / Nessie / Trino / Dagster），其中还有等 cron tick、
+清空重建索引、灌 1 万条建 HNSW 这类慢账。PR 上的工作流只跑：
 
-- `static`：`plan_guard --static` + `pytest` + dev restate 守卫；
-- `sqlmesh-bot`：在测试栈上 lint / plan / Breaking 门。
+- 模型仓 `ci.yml` 调用平台可复用 `model-check.yml`：`static`（`ctx model check` + `plan_guard --static`
+  + 平台/模型 pytest）与 PR 上的 `plan`（临时测试栈 lint / plan / Breaking 门）；
+- 平台仓 PR / main push 的 `model-main-check.yml`：反向检查模型仓 `main` 的接口漂移；
+- `sandbox-p0.yml`（手动）：临时测试栈上的共享湖仓沙箱隔离 P0。
 
 完整回归由本地或夜间任务执行。

@@ -20,6 +20,8 @@
 | 索引重建后结果不一致 | `EMBEDDING_SWITCH.md` | 编码器不确定（batch padding） |
 | 定时整点跑两遍 | 是否同时开了 `make dagster` | 两个 daemon 同时开 |
 | `make dagster` 与 daemon 冲突 | `make daemon-status` | 二选一：先 `make daemon-down` |
+| `ctx deploy prod` 被拒 | 命令输出 | 缺 `--approved` / 同 SHA 没有成功 `test` 记录（紧急才用 `--override-reason`） |
+| `ctx dev ingest/parse` 被拒 | 命令输出 | 共享湖仓 raw 只读；改用本地栈 profile（不设 `CONTEXTA_SHARED_LAKEHOUSE=1`） |
 
 ## 退出码约定
 
@@ -50,7 +52,7 @@ make corpus-check                     # 看新文档贡献了多少块
 
 ```bash
 make verify-quick                     # 分钟级
-make verify                           # 全量 34 项，约 12 分钟
+make verify                           # 全量 VERIFY_ALL（含慢账/全量调度/1 万条向量）
 ```
 
 `make` 遇错即停；跑到最后一项就说明前面都过。单项排查用 `make verify-<名字>`。

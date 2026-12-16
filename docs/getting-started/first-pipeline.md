@@ -128,7 +128,7 @@ evidence_ids: [...]
 
 ```bash
 make verify-quick   # 日常，分钟级
-make verify         # 全量 34 项，约 12 分钟
+make verify         # 全量 VERIFY_ALL（含慢账/全量调度/1 万条向量）
 ```
 
 ## 下一步

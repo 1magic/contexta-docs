@@ -26,9 +26,10 @@ make health
 ## 测试栈
 
 ```bash
-cp data-platform/infra/.env.test.example data-platform/infra/.env.test
-docker compose -f data-platform/infra/docker-compose.yml \
-  --env-file data-platform/infra/.env.test -p contexta-test up -d
+cd data-platform/infra
+make up STACK=test        # 自动从 .env.test.example 生成 .env.test（如缺）
+make health STACK=test
+make stack STACK=test     # 看当前栈解析出来的端口/桶/项目名
 ```
 
 端口全部与默认栈错开：
@@ -55,9 +56,13 @@ docker compose -f data-platform/infra/docker-compose.yml \
   --env-file data-platform/infra/.env.test -p contexta-test down
 ```
 
-> `.env.test.example` 里提到的 `make up STACK=test` / `make stack` 在当前 Makefile
-> 中还没有对应实现（实测没有 `STACK` 变量与 `stack` 目标）；以上面的 compose
-> 命令为准。`make health` 也只检查默认栈。
+> **测试栈种子桶**：当前 `sources/*.yaml` 的 `bucket` 字段固定写 `contexta-landing`。测试栈
+> MinIO 默认只按 `.env.test` 创建 `contexta-test` / `contexta-test-landing`，跑 `make seed STACK=test`
+> 前需要先在该栈创建 `contexta-landing` 桶（例如 `docker exec ctx-test-minio sh -c 'mc alias set local
+> http://localhost:9000 minioadmin minioadmin && mc mb --ignore-existing local/contexta-landing'`）。
+>
+> **Spark 与 S3 endpoint**：Nessie 下发的 `s3.endpoint` 用 `host.docker.internal:${MINIO_PORT}`，
+> 宿主 Spark 的 hosts 文件把 `host.docker.internal` 指到 `127.0.0.1`；双栈（9000 / 9100）都可运行。
 
 ## 五个现成界面
 
@@ -78,8 +83,8 @@ docker compose -f data-platform/infra/docker-compose.yml \
 ## 日常命令
 
 ```bash
-make ps                 # 容器状态
-make health             # 四项连通性（默认栈）
+make ps                 # 容器状态（默认栈；STACK=test 看测试栈）
+make health             # 四项连通性（可加 STACK=test）
 make logs s=nessie      # 跟某个服务日志
 make down               # 停容器，保留数据
 make clean              # 停容器 + 删卷（⚠️ 数据全没）

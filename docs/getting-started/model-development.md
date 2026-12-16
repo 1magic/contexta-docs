@@ -45,16 +45,17 @@
 
 ### 1.1 项目结构
 
-SQLMesh 项目在 `data-model/sqlmesh/`，用 Python 配置（`config.py`）而不是 YAML：
+模型仓是标准 SQLMesh 工程目录，但**不保存** `config.py` / `external_models.yaml`：
 
 | 路径 | 作用 |
 | --- | --- |
 | `manifest.yaml` | 模型包契约（MPC v1）：输入 / 输出 / 引擎 / 测试声明 |
 | `schemas/*.yaml` | 输出表列 / 主键 / 材料化声明（平台校验后建表） |
+| `sqlmesh/models/{bronze,silver,gold,mig}/` | 模型 SQL；**文件路径决定模型名** |
+| `sqlmesh/{audits,macros,seeds,tests}/` | 标准 SQLMesh 目录（审计、宏、种子、模型单元测试） |
+| `tests/model/` | 模型行为测试脚本（不 import 平台模块，只靠环境变量注入连接） |
 
 > `config.py` 与 `external_models.yaml` 由平台运行时生成（`data-platform/runtime/sqlmesh`），模型仓不保存。
-| `sqlmesh/models/{bronze,silver,gold,mig}/` | 模型 SQL；**文件路径决定模型名** |
-| `sqlmesh/models/.../*.sql` | `MODEL (...)` 声明 + 查询语句 |
 
 硬性约定（`plan_guard --static` 会检查）：
 
@@ -123,8 +124,15 @@ cd data-platform/infra
 make plan
 ```
 
-`make plan` 等价于 `sqlmesh plan prod --no-prompts --skip-backfill`：只输出计划，不写数据。
+`make plan` 等价于对合成工程执行 `sqlmesh plan prod --no-prompts --skip-backfill`：只出计划，不 apply。
 **改任何 `.sql` 之前先跑它**，它会告诉你打算建 / 改哪些模型、影响哪些下游。
+也可以直接在平台仓用 `ctx`（同样会合成临时工程）：
+
+```bash
+cd data-platform
+python -m cli model check --repo ../data-model
+python -m cli model plan --repo ../data-model --env prod --skip-backfill
+```
 
 本地把模型落库：
 
@@ -147,8 +155,10 @@ cd data-platform/infra
 make test
 ```
 
-`make test` 等价于 `pytest data-platform/tests -q`（模型静态契约另跑 `pytest data-model/tests -q`），不连任何服务。新增契约时在
-`data-platform/tests/contract/` 里保持 **1 正 N 反**，并且反例要断言「拦在哪个字段」——
+`make test` 等价于 `pytest data-platform/tests -q`（契约/运行时/连接器测试，不连服务）。
+模型仓自己的静态契约测试另跑 `pytest data-model/tests -q`（例如 `tests/test_manifest.py`）；
+模型行为测试由 `ctx model test --repo ../data-model` 注入环境变量后执行。新增契约时在
+`data-platform/tests/` 里保持 **1 正 N 反**，并且反例要断言「拦在哪个字段」——
 只断言「失败了」的测试，字段被改松后照样绿。
 
 ### 2.2 声明层静态守卫
@@ -167,23 +177,28 @@ python data-platform/verify/plan_guard.py --static
 
 ### 2.3 lint 与 plan 结果校验
 
-栈起来之后：
+栈起来之后，先用平台合成工程（`config.py` / `external_models.yaml` 都从这里来）：
 
 ```bash
-cd data-model/sqlmesh
-set -a; . ../../data-platform/infra/.env; set +a
-export SQLMESH__GATEWAYS__TRINO__STATE_CONNECTION__PASSWORD="$SQLMESH_DB_PASSWORD"
-../../.venv/bin/sqlmesh lint
+cd data-platform
+set -a; . infra/.env; set +a
+python -m cli model compose --repo ../data-model --out .dagster/sqlmesh-project
+(cd .dagster/sqlmesh-project && ../../.venv/bin/sqlmesh lint)
 ```
 
+`make -C data-platform/infra plan`（或 `ctx model plan`）只出计划；`make -C data-platform/infra plan-dev`
+在 `dev` 环境试跑（不 apply，视图落 `<schema>__dev`）。
+
 `sqlmesh plan` 对「有变更」也返回 0，所以「命令跑通」不等于「可以合」。
-本地可以保存 plan 输出再做校验：
+本地保存 plan 输出再交给 `plan_guard` 校验：
 
 ```bash
-cd data-model/sqlmesh
-../../.venv/bin/sqlmesh plan prod --no-prompts --skip-backfill \
+cd data-platform
+set -a; . infra/.env; set +a
+python runtime/sqlmesh/sqlmesh_patched.py -p .dagster/sqlmesh-project \
+  --log-file-dir /tmp/sqlmesh-logs plan prod --no-prompts --skip-backfill \
   > /tmp/sqlmesh-plan.txt 2>&1 || true
-python ../../data-platform/verify/plan_guard.py --plan /tmp/sqlmesh-plan.txt
+python verify/plan_guard.py --plan /tmp/sqlmesh-plan.txt
 ```
 
 常用开关：
@@ -196,8 +211,12 @@ python ../../data-platform/verify/plan_guard.py --plan /tmp/sqlmesh-plan.txt
 
 ### 2.4 模型口径验收
 
-给新模型写一条 verify 脚本（放在 `data-platform/verify/data/`，在 Makefile 加一个 `verify-*` 目标），
-把它纳入回归。断言至少覆盖：
+按 ADR 0014 的职责切分写测试：
+
+- **模型行为断言**放模型仓 `data-model/tests/model/`（不 import 平台模块；平台/CI 用 `ctx model test` 注入连接调用）；
+- **平台 DoD / 平台侧 fixture** 放 `data-platform/verify/data/` 或 `data-platform/verify/`，并登记到 Makefile 的 `verify-*` 目标。
+
+断言至少覆盖：
 
 - **口径**：与手工对账 SQL 的结果逐行一致（不只看总数）；
 - **幂等**：restate 前后结果一致；
@@ -207,8 +226,8 @@ python ../../data-platform/verify/plan_guard.py --plan /tmp/sqlmesh-plan.txt
 日常回归：
 
 ```bash
-make verify-quick   # 服务层十几项，分钟级
-make verify         # 全量 34 项（含慢账）
+make verify-quick   # 服务层快检（Makefile QUICK 列表，分钟级）
+make verify         # 全量 VERIFY_ALL（含慢账 / 全量调度 / 1 万条向量等）
 ```
 
 ## 3. 提交
@@ -217,12 +236,22 @@ make verify         # 全量 34 项（含慢账）
 
 需要进入提交的文件清单：
 
+模型仓（`data-model`）：
+
 ```text
-data-model/sqlmesh/models/gold/support_kpi.sql     # 模型
-data-platform/catalog/table-catalog.md                # 契约（先改）
-data-model/tests/model/support_kpi.py                  # 新增口径验收
-data-model/tests/... + data-platform/contracts/      # 仅新增契约/测试时
-data-platform/infra/Makefile                          # 仅新增 verify 目标时
+sqlmesh/models/gold/support_kpi.sql   # 模型
+schemas/support_kpi.yaml              # 输出声明（如果新增了这份 schema）
+manifest.yaml                         # 新增输出/测试/Spark 作业时同步
+tests/model/support_kpi.py            # 模型行为验收
+```
+
+平台仓（`data-platform`，按需要另一个提交）：
+
+```text
+catalog/table-catalog.md              # 表清单契约（先改）
+verify/data/...                       # 平台侧 fixture / DoD（需要时）
+infra/Makefile                        # 登记 verify-* 目标（需要时）
+contracts/ + tests/                   # 仅新增契约/契约测试时
 ```
 
 不要提交：`.env`、`.venv/`、`logs/`、`.state/`、`metastore_db/` 等本地运行态。
@@ -241,33 +270,33 @@ git commit -m "feat(model): 新增 gold.support_kpi 客服工单日指标"
 
 ## 4. CI/CD：PR 上会发生什么
 
-PR 由 `data-model/.github/workflows/ci.yml`（调用平台 `model-check.yml`） 触发，两个 job：
+模型仓 `.github/workflows/ci.yml` 只做一层薄调用，复用平台仓的 `model-check.yml`；平台仓的
+`model-main-check.yml` 则在平台 PR / main push 时反向检查模型仓 `main`。`model-check.yml` 有两个 job：
 
-### 4.1 `static`：便宜的声明层门禁（不连服务）
+### 4.1 `static`：声明层门禁（不连服务）
 
-按顺序跑：
-
-1. `python data-platform/verify/plan_guard.py --static`
-2. `python -m pytest data-model/tests -q`
-3. dev 禁止 restate 的守卫：检查 `make plan-dev` 不会向 SQLMesh 传 `--restate-model`
-   （dev 与 prod 共享物理表；当前 Makefile 尚无 `plan-dev`，新增时该守卫会生效）
+1. `python -m cli model check --repo ../data-model`
+2. `python data-platform/verify/plan_guard.py --static`
+3. `python -m pytest data-platform/tests -q`（平台契约 / 运行时测试）
+4. `python -m pytest data-model/tests -q`（模型仓契约测试）
 
 这一步先红的问题，不用等测试栈起来就能修。
 
-### 4.2 `sqlmesh-bot`：真实测试栈上的 plan
+### 4.2 `plan`（仅 PR）：真实测试栈上的 lint / plan / Breaking 门
 
-1. 起错端口的测试栈（PG 5433 / Trino 8081 / Nessie 19121 / MinIO 9100）；
-2. `lakehouse.* ensure` 建好 raw / parsed / mig 表（外部表必须真实存在，plan 才能解析）；
-3. `sqlmesh lint`；
-4. 官方 `sqlmesh github run-all`：在 **PR merge ref** 上生成计划、发 PR 注释；
-5. **Plan guard（Breaking 阻断）**：重新跑只读 `plan prod`，交给 `plan_guard.py --plan`；
-   计划里出现 `(Breaking)` 会直接失败。
+1. 起临时测试栈（PG 5433 / Trino 8081 / Nessie 19121 / MinIO 9100）；
+2. `lakehouse.* ensure` 建好 raw / parsed / mig / mirror 表（外部表必须真实存在，plan 才能解析）；
+3. `python -m cli model compose` 合成运行时 SQLMesh 工程；
+4. `sqlmesh lint`；
+5. **Plan guard（Breaking 阻断）**：对合成工程跑只读 `plan prod --skip-backfill`，交给
+   `plan_guard.py --plan`；计划里出现 `(Breaking)` 会直接失败。
 
 放行 Breaking 的方式：给 PR 打 `allow-breaking` 标签，并在 PR 描述里写明原因。
 
 !!! note "CI 不做什么"
-    这个 workflow **不自动部署、不自动合并**。合并由人决定；
-    合并后也不会自动写 prod（运行时变更由人工 prod plan 生效，见下一节）。
+    这个 workflow **不自动合并**。模型仓 `main` 合并后，平台 `model-promote.yml` 可在开启仓库变量
+    `CONTEXTA_TEST_PROMOTE_ENABLED=true` 且配置了远程测试湖仓时自动 promote 到 `test`；
+    `prod` 只由带 Environment 审批的 `deploy.yml` / 人工 `ctx deploy prod` 执行（见下一节）。
 
 ### 4.3 怎么读 PR 里的 plan
 
@@ -279,35 +308,30 @@ PR 由 `data-model/.github/workflows/ci.yml`（调用平台 `model-check.yml`）
 
 ## 5. 发布生效
 
-### 5.1 当前的生产发布方式
+### 5.1 发布方式（ADR 0014：模型包 `ctx deploy`）
 
-按 ADR 0013（D3 / D5）：**发布单位是一次 prod plan，由人在部署机执行**。
-生产凭据不进 CI；CI 只跑临时测试栈。合并后的步骤：
+生产凭据不进 CI；模型仓只交付 manifest + 转换代码 + 模型测试，**部署归平台**。合并后的标准路径：
 
 ```bash
-# 1) 还是先看计划
-cd data-platform/infra
-make plan
-
-# 2) 人工执行一次 prod plan（加载 infra/.env）
-cd ../../data-model/sqlmesh
-set -a; . ../../data-platform/infra/.env; set +a
-export SQLMESH__GATEWAYS__TRINO__STATE_CONNECTION__PASSWORD="$SQLMESH_DB_PASSWORD"
-../../.venv/bin/sqlmesh plan prod --auto-apply --no-prompts
-
-# 3) 确认结果
-#    在 Trino UI / CLI 查 iceberg.gold.support_kpi
-#    跑该模型的 verify 与 make verify-quick
+cd data-platform
+# profile 指向目标湖仓（本地/测试栈配置见 getting-started/local-stack）
+python -m cli deploy test --repo ../data-model --model-ref main
+python -m cli deploy prod --repo ../data-model --model-ref main --approved
 ```
 
-也可以使用现成包装 `make transform`（它会应用模型定义变更并强制重算 bronze，
-新 gold 作为下游一并构建）；只改 gold 且不想重算 bronze 时，用上面的直接命令。
+- 部署账本写 PG `ops.model_deployment`（PG 不可用时回退 `deployments.jsonl`）：记录模型 SHA、
+  manifest schema、runtime image digest、plan digest、operator / approved / override_reason；
+- `prod` 必须先存在同 SHA 的成功 `test` 记录；紧急发布才传 `--override-reason`（仍需审批）；
+- 平台 `.github/workflows/deploy.yml` 是 prod 手动 workflow（受保护 Environment 审批），
+  `model-promote.yml` 负责模型 main 合并后的 test promotion（默认跳过，需仓库变量
+  `CONTEXTA_TEST_PROMOTE_ENABLED=true` 且远程测试环境可用）；
+- 本地/测试栈也可以继续用 `make -C data-platform/infra transform` 做模型开发期重算；
+  `ctx deploy` 会合成临时 SQLMesh 工程并执行 target 环境（`test` / `prod`）的 plan。
 
-!!! note "目标态尚未落库"
-    ADR 0013 提到的 `data-platform/infra/WORKFLOW.md`、`CICD.md`、
-    `make env-check`、`make deploy`，以及 P3 的 k8s Job + state 写锁，
-    **截至本文尚未在仓库中实现**。当前以本节的人工流程为准；
-    新增这些入口时，本页会同步更新。
+!!! note "仍待落地"
+    `infra/WORKFLOW.md`、`CICD.md`、`make env-check`、`make deploy`、`ctx deploy` 与部署账本已落库；
+    尚未实现的是 **k8s Job 运行时** 以及 SQLMesh runtime 的 **Postgres advisory lock**（当前 `ctx deploy`
+    有进程级部署锁）。
 
 ### 5.2 验证生效
 
@@ -328,9 +352,10 @@ ADR 0013 D5 明确指出三层不是一回事：
 | **数据 ref** | Nessie tag / branch | 默认**不 reset 分支**：raw mirror 也在同一分支写 |
 | **服务发布** | `make svc-rollback` / `release-switch` | 管的是 RAG manifest / 索引批次，不是模型本身 |
 
-模型本身的回滚：撤销模型变更（revert PR）后重新执行一次 prod plan，
-或用 SQLMesh 计划把表恢复。发布成功后按 ADR 0013 建议在 Nessie 打审计 tag
-（`make tag NAME=prod-<ts>`，在 `data-platform/infra` 下执行）。
+模型本身的回滚：用历史 SHA 重新部署 ——
+`python -m cli deploy prod --repo ../data-model --model-ref <旧 SHA> --approved`
+（同样受「该 SHA 有成功 test 记录」约束；紧急情况才用 `--override-reason`）。
+需要回看数据版本时，可在 `data-platform/infra` 下执行 `make tag NAME=prod-<ts>`。
 
 ## 6. 一页检查清单
 
@@ -340,19 +365,22 @@ ADR 0013 D5 明确指出三层不是一回事：
 | 契约 | 改 `table-catalog.md`（必要时新增 ADR） | 表清单与实际一致 |
 | 开发 | 新建 `models/<layer>/<name>.sql` | `name` = 路径；三段式引用 |
 | 预览 | `make plan` | 直接 / 间接修改列表符合预期 |
-| 测试 | `make test`、`plan_guard --static`、`sqlmesh lint`、`plan_guard --plan` | 全绿；Breaking 有理由 |
-| 口径 | 新 verify 脚本 + `make verify-quick` | 对账 / 幂等 / 边界 / 维度 |
+| 测试 | `ctx model check`、`pytest data-model/tests`、`plan_guard --static`、合成工程 `sqlmesh lint` + `plan_guard --plan` | 全绿；Breaking 有理由 |
+| 口径 | 模型测试 + 平台 verify + `make verify-quick` | 对账 / 幂等 / 边界 / 维度 |
 | 提交 | 一个变更一个提交，不含 `.env` / `.state` | `git status` 干净 |
-| CI | PR 上 `static` + `sqlmesh-bot` 全绿 | 无未解释的 Breaking |
-| 发布 | 人工执行 `plan prod --auto-apply` | 表可查、回归绿 |
-| 审计 | 需要时打 `prod-<ts>` tag | 能回看这一次发布 |
+| CI | PR 上 `model-check` 的 `static` + `plan` 全绿 | 无未解释的 Breaking |
+| 发布 | `ctx deploy test` → `ctx deploy prod --approved` | 表可查、回归绿、账本有记录 |
+| 审计 | `ops.model_deployment` 记录 + 需要时打 `prod-<ts>` tag | 能回看这一次发布 |
 
 ## 7. 常见坑
 
 - **改了 SQL 不生效**：`raw` / `bronze.doc_text` 是 EXTERNAL 表，SQLMesh 看不见内容变化，
   必须显式 restate；带 `--restate-model` 的 plan 又不做模型 diff，所以先 `plan --auto-apply`
   再 restate（这就是 `make transform` 两步的原因）。
-- **在 dev 上 restate**：dev 与 prod 共享物理表，restate 会改到 prod 的数据。
+- **在 dev 上 restate**：dev 与 prod 同栈，未改动版本与 prod 复用物理表，SQLMesh 会拒绝 dev
+  对该版本 restate；改动后的 dev 版本会生成独立物理表（P0 已验证）。不要试图绕过；需要重算共享层走
+  prod 的 `transform` / `parse` 或平台 promotion。
+- **`ctx dev ingest/parse` 写共享湖仓**：会被守卫拒绝（exit 5）；本地链路只写本地栈 profile。
 - **表清单没改就写模型**：契约漂移，之后每次数表都要考古。
 - **只看 `plan` 退出码**：SQLMesh 对「有变更」也返回 0，必须看输出 / 用 `plan_guard --plan`。
 - **把模型水位写进自己的表再 restate**：重建时失效（`silver.doc_object` 那次丢 34 行是前车之鉴）。

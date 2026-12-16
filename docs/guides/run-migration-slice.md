@@ -32,8 +32,8 @@ Delta→Iceberg、平台调度→Dagster）。
 | 工件 | 位置 | 说明 |
 | --- | --- | --- |
 | 表定义 | `data-platform/lakehouse/mig_tables.py` | Spark 清洗作业的出口；列与分区**逐项照抄** raw，便于对拍 |
-| Spark 作业 | `data-model/mig/<job>.py` | 作业只关心「有 SparkSession、SQL、写表」 |
-| 提交层 | `data-platform/runtime/spark/submit.py` | 本地 / k8s 两种提交方式，`CONTEXTA_SPARK_SUBMIT_MODE` 切换 |
+| Spark 作业 | `data-model/spark/clean_<name>.py` | 纯 `run(sess, dry_run=False)`，只关心 SQL 与写表；session 由平台注入 |
+| 提交层 | `data-platform/runtime/spark/`（`session.py` / `submit.py` / `job_runner.py`） | 本地 / k8s 两种提交方式，`CONTEXTA_SPARK_SUBMIT_MODE` 切换 |
 | 外部表声明 | `manifest.inputs` → 平台生成 `external_models.yaml` | 声明 mig 表为 EXTERNAL，让 SQLMesh 接上下游 DAG |
 | SQLMesh 模型 | `sqlmesh/models/mig/<name>.sql` | `gateway spark`、`dialect spark`、`kind FULL` |
 
@@ -46,13 +46,13 @@ Spark 作业写进 bronze 就变成「同一张表两个写入者」。名字上
 ```bash
 cd data-platform/infra
 make spark-setup                     # 下 Iceberg jar + hosts 覆盖（一次，幂等）
-set -a; . ./.env; set +a             # Spark 作业需要 catalog/S3 变量
-cd ../../data-model
-../../.venv/bin/python -m lakehouse.mig_tables ensure
-../../.venv/bin/python -m mig.clean_doc_asset       # 换成你的作业模块名
+cd ..
+set -a; . infra/.env; set +a         # Spark 作业需要 catalog/S3 变量
+../.venv/bin/python -m runtime.spark.job_runner \
+  --repo ../data-model --job spark.clean_doc_asset     # 换成你的作业模块名
 ```
 
-也可以交给 Dagster 编排触发（asset 会调 `mig.submit`），或 k8s 模式：
+也可以交给 Dagster 编排触发（asset 会调 `runtime.spark.submit`），或 k8s 模式：
 `CONTEXTA_SPARK_SUBMIT_MODE=k8s` + `CONTEXTA_SPARK_IMAGE`。
 
 ## 5. 验收：对拍是唯一硬证据
