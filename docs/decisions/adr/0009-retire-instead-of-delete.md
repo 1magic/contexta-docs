@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/docs/adr/0009-retire-instead-of-delete.md` @ `9ab5621`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0009-retire-instead-of-delete.md` @ `f29fecb`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0009：退役而不是删除 —— 测试数据与生产语料的边界
 
