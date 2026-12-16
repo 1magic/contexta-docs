@@ -20,6 +20,7 @@ ADR 原文在 [`contexta-data-platform/docs/adr`](https://github.com/1magic/cont
 | 0012 | [ADR 0012：换成真语料之后，才有三件事值得按「缺陷」处理](adr/0012-real-corpus-exposes-the-rest.md) | 已采纳 | [本地](adr/0012-real-corpus-exposes-the-rest.md) |
 | 0013 | [ADR 0013：数据开发流程以 SQLMesh 为模型层、人工门为发布边界](adr/0013-data-development-workflow.md) | 已采纳 | [本地](adr/0013-data-development-workflow.md) |
 | 0014 | [ADR 0014：按角色重构双仓边界 —— 模型包与平台运行时](adr/0014-model-platform-boundary.md) | 已采纳 | [本地](adr/0014-model-platform-boundary.md) |
+| 0015 | [ADR 0015：可观测性分层设计与平台/数据作业运维边界](adr/0015-observability-and-ops-boundary.md) | 已采纳 | [本地](adr/0015-observability-and-ops-boundary.md) |
 
 ## 怎么读 ADR
 

@@ -3,6 +3,10 @@
 线上出了问题要能回答三件事：**这次请求经历了什么、当时检索到了什么、现在能不能复现**。
 对应三层：埋点（span）、请求台账（表）、告警。
 
+> 完整分层设计（Metrics / Logs / Traces / PG 账本 / 告警）与平台运维 / 数据作业运维边界见
+> [ADR 0015](../decisions/adr/0015-observability-and-ops-boundary.md)；组件 UI 各自保留，不做合并。
+> 告警按 `owner`（`platform` / `data-ops`）路由，runbook 位于 `data-platform/docs/runbooks/`。
+
 ## 埋点：三条路径三种形状
 
 一条问答的 span 树：
