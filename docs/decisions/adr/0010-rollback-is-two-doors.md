@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/docs/adr/0010-rollback-is-two-doors.md` @ `2d54d4f`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0010-rollback-is-two-doors.md` @ `9ab5621`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0010：回滚是两道门 —— 发布指针与索引批次必须同一次改
 

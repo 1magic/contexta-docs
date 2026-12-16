@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/docs/adr/0005-hybrid-retrieval.md` @ `2d54d4f`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0005-hybrid-retrieval.md` @ `9ab5621`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0005：两路检索怎么合成一个排序
 
