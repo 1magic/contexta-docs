@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/docs/adr/0006-release-control.md` @ `0fede57`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0006-release-control.md` @ `b3ca38d`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0006：发布控制面的骨架
 
