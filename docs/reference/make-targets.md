@@ -1,9 +1,9 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/infra/Makefile` @ `e6c64d7`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/infra/Makefile` @ `2d54d4f`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # make 目标
 
-共 129 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
+共 131 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
 
 | 目标 | 说明 |
 | --- | --- |
@@ -14,6 +14,8 @@
 | `up` | 起四个地基容器 + 常驻 daemon（首次会构建镜像）；STACK=test 起测试栈 |
 | `ps` | 看容器状态 |
 | `health` | 四项连通性检查 |
+| `obs-up` | 起可选观测栈（Prometheus / Grafana / Tempo / Alertmanager） |
+| `obs-down` | 停可选观测栈 |
 | `probe` | P0 探针：CREATE SCHEMA / TABLE / VIEW / 读回 |
 | `spark-setup` | Spark 作业的一次性准备：下 Iceberg jar + 写宿主机 hosts 覆盖（幂等） |
 | `verify-spark` | DoD：Spark 运行时五段（java/pyspark、jar、catalog、真读表、真写表）WHERE=container 走容器 |

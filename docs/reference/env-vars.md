@@ -4,7 +4,7 @@
 
 `.env` 不进版本库。真实凭据放本地 `.env` 或环境变量；业务库连接串用 `CONTEXTA_CRED_<REF>_*` 约定（见[接入](../concepts/ingestion.md)）。
 
-## `contexta-data-platform/infra/.env.example` @ `e6c64d7`
+## `contexta-data-platform/infra/.env.example` @ `2d54d4f`
 
 | 变量 | 示例 / 默认 | 说明 |
 | --- | --- | --- |

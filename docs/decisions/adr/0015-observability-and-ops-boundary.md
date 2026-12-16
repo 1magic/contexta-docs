@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/docs/adr/0015-observability-and-ops-boundary.md` @ `e6c64d7`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0015-observability-and-ops-boundary.md` @ `2d54d4f`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0015：可观测性分层设计与平台/数据作业运维边界
 
@@ -83,4 +83,7 @@ Contexta 的组件自带 UI（Swagger / Dagster UI / Trino UI / MinIO Console / 
 - `serve/logging_json.py`：结构化 JSON 日志 + trace_id + 敏感字段/问题文本脱敏；
 - `serve/api.py`：`GET /metrics`、HTTP 中间件记录请求指标与结构化请求日志；
 - `serve/rag.py`：RAG 请求/延迟/引用/最高分指标，日志中问题文本改为 `q_len/q_hash`；
-- `verify/m36_observability.py` + `make verify-observability`（已加入 `QUICK`）：17 项验收。
+- `verify/m36_observability.py` + `make verify-observability`（已加入 `QUICK`）：17 项验收；
+- `observability/` 可选栈配置：Prometheus 抓取/告警规则（带 owner/severity/runbook）、Alertmanager 按 owner 路由、
+  Tempo + OTel Collector（OTLP traces）、Grafana provisioning 与平台总览看板；`make obs-up` / `obs-down`。
+  配置已做静态校验与单测；尚未在真实容器环境拉镜像跑通（需在有网络的环境验证）。

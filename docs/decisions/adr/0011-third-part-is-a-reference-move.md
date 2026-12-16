@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/docs/adr/0011-third-part-is-a-reference-move.md` @ `e6c64d7`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0011-third-part-is-a-reference-move.md` @ `2d54d4f`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0011：回滚的第三件是「移动引用」，回收的前提是「退得回去」
 
