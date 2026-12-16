@@ -41,7 +41,8 @@ ctx-trino            Up 3 days (healthy)
 
 !!! warning "Dagster daemon 二选一"
     容器里的 `dagster-daemon` 和 `make dagster` 起的前台 daemon 不能同时开，
-    否则同一个整点会被 tick 两次。想看 UI：先 `make daemon-down`，看完 `make daemon-up`。
+    否则同一个整点会被 tick 两次。
+    只想看 UI 而不停容器 daemon：`make -C data-platform/infra dagster-ui STACK=test`（只起 webserver，不启第二个 daemon）。想看 UI：先 `make daemon-down`，看完 `make daemon-up`。
 
 ## 3. 三条最短路径
 

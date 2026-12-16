@@ -1,9 +1,9 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/infra/Makefile` @ `32093d8`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/infra/Makefile` @ `49b60f7`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # make 目标
 
-共 134 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
+共 135 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
 
 | 目标 | 说明 |
 | --- | --- |
@@ -110,6 +110,7 @@
 | `checklist` | 上线检查清单：每项都带判据与证据，三态 ok / warn / blocked |
 | `dagster-home` | 准备 DAGSTER_HOME：把 dagster.yaml / workspace.yaml 软链进去（幂等，不覆盖本地运行态） |
 | `dagster` | 起 Dagster UI：看 asset 图 / run 历史（默认 http://localhost:3000） |
+| `dagster-ui` | 起 Dagster UI（仅 webserver；与常驻容器 daemon 搭配，不重复启 daemon） |
 | `dagster-daemon` | 起 dagster-daemon：跑 schedule 与 run 队列（不开 UI，另开一个终端） |
 | `daemon-status` | 调度活着没：查 PG 里的心跳与 tick，不看进程名 |
 | `daemon-up` | 起编排层常驻服务（容器，restart: unless-stopped；改了依赖要 --build） |

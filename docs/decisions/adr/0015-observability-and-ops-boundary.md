@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/docs/adr/0015-observability-and-ops-boundary.md` @ `32093d8`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0015-observability-and-ops-boundary.md` @ `49b60f7`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0015：可观测性分层设计与平台/数据作业运维边界
 

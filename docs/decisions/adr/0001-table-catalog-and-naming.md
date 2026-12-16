@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/docs/adr/0001-table-catalog-and-naming.md` @ `32093d8`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0001-table-catalog-and-naming.md` @ `49b60f7`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0001：表清单冻结与命名规范
 
