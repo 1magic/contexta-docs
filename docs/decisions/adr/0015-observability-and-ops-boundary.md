@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/docs/adr/0015-observability-and-ops-boundary.md` @ `b3ca38d`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0015-observability-and-ops-boundary.md` @ `22cbd5f`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0015：可观测性分层设计与平台/数据作业运维边界
 
@@ -93,3 +93,5 @@ Contexta 的组件自带 UI（Swagger / Dagster UI / Trino UI / MinIO Console / 
 - 流水线埋点：`ctx deploy` 的 `deploy.plan` span + started/completed/failed 事件；Spark job_runner 的
   `spark.job` span + 事件（Dagster 将 run_id 作为 `CONTEXTA_TRACE_ID` 透传给子进程）；ingest.run 的
   `ingest.run` span + completed/failed 事件；parse.run 的 span + `parse.completed` 事件。
+- Grafana 6 张看板（新增 Logs）与 Loki→Tempo 派生字段（`otel_trace_id`）；`make obs-check` 校验
+  compose / promtool / 配置单测；可选 OTLP exporter 依赖在 `infra/requirements-observability.txt`。
