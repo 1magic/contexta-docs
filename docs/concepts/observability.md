@@ -78,6 +78,15 @@ CONTEXTA_OTEL_EXPORT=file|console|otlp
 - `make alert-test` 真发一条自检：没配退 2 / 发失败退 1 / 成功退 0。
 - `make daemon-status` 查 PG 里的心跳与 tick 判断调度活着没 —— 别看进程名。
 
+## 指标与结构化日志（阶段 A 已落地）
+
+- API 暴露 `GET /metrics`（Prometheus 文本格式）：HTTP 请求/延迟、RAG 请求/耗时/引用/最高分，
+  以及从 PG/Nessie 缓存的业务 gauge（索引 ready 与数据配对、发布指针、模型部署、接入水位/失败、
+  运行证据、契约违规、最近评测指标）；
+- 结构化 JSON 日志：带 `trace_id`，敏感字段与问题原文脱敏（问题只记 `q_len` / `q_hash`）；
+- `make verify-observability` 验证上述内容（已纳入 `QUICK`）；
+- 采集栈（Prometheus / Grafana / Tempo / Loki / Alertmanager）与告警规则仍待阶段 B/C 落地。
+
 ## 验收
 
 | 命令 | 验什么 |

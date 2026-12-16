@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/infra/EMBEDDING_SWITCH.md` @ `a8ce392`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/infra/EMBEDDING_SWITCH.md` @ `e6c64d7`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # 换真嵌入：接口契约与重量清单
 

@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/serve/api.py（OpenAPI）` @ `a8ce392`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/serve/api.py（OpenAPI）` @ `e6c64d7`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # API（Contexta API）
 
@@ -56,6 +56,16 @@ P1 没有会话表，也不该有：多轮上下文要的是消息序列 + 截�
 然后重启一个本来好好的进程 —— 而真正的问题是它依赖的东西。
 
 所以这里永远 200，把「哪一项不健康」写在 body 里。
+
+响应：
+
+- `200` — Successful Response
+
+## `GET /metrics`
+
+**Metrics Endpoint**
+
+Prometheus 文本暴露：进程内指标 + 从 PG/Nessie 缓存的业务 gauge（ADR 0015）。
 
 响应：
 

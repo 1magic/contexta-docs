@@ -1,9 +1,9 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/infra/Makefile` @ `a8ce392`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/infra/Makefile` @ `e6c64d7`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # make 目标
 
-共 128 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
+共 129 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
 
 | 目标 | 说明 |
 | --- | --- |
@@ -65,6 +65,7 @@
 | `verify-trace` | DoD：埋点（三段 span 结构 / 父子关系 / trace_id 全链路 / 降级≠ERROR / 无 SDK 退化） |
 | `verify-labelkit` | DoD：标注辅助（fill 是文本手术不吞注释 / 拒写不存在锚点 / 同文副本整组） |
 | `verify-retire` | DoD：退役清单（退役真的不进索引 / 可撤销 / 只扫测试源 / 理由必填） |
+| `verify-observability` | DoD：可观测性基础（/metrics / 业务 gauge / 日志脱敏 / 告警路由） |
 | `verify-fixture` | DoD：夹具层（回放缺了要响 / record 复用不覆盖 / 键跟着输入变 / 后缀只在报告口径） |
 | `verify-rollback` | DoD：还原（两个读者一起动 / 三件套 / 单门改会被抓到 / 拒绝不留半成品） |
 | `verify-release-state` | DoD：发布态自洽（自称的版本真的存在 / 链条闭合 / 悬空会被抓到 / 复原不多做） |
