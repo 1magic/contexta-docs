@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/docs/adr/0015-observability-and-ops-boundary.md` @ `f29fecb`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0015-observability-and-ops-boundary.md` @ `0fede57`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0015：可观测性分层设计与平台/数据作业运维边界
 
@@ -85,5 +85,8 @@ Contexta 的组件自带 UI（Swagger / Dagster UI / Trino UI / MinIO Console / 
 - `serve/rag.py`：RAG 请求/延迟/引用/最高分指标，日志中问题文本改为 `q_len/q_hash`；
 - `verify/m36_observability.py` + `make verify-observability`（已加入 `QUICK`）：17 项验收；
 - `observability/` 可选栈配置：Prometheus 抓取/告警规则（带 owner/severity/runbook）、Alertmanager 按 owner 路由、
-  Tempo + OTel Collector（OTLP traces）、Grafana provisioning 与 5 张看板；`make obs-up-core`（Prometheus + Grafana）/ `make obs-up`（完整档）与对应 down 目标。
-  配置已做静态校验与单测；尚未在真实容器环境拉镜像跑通（需在有网络的环境验证）。
+  Tempo + OTel Collector（OTLP traces）、Loki + Promtail（Docker 日志采集）、Grafana provisioning 与 5 张看板；
+  `make obs-up-core`（Prometheus + Grafana）/ `make obs-up`（完整档）与对应 down 目标。
+  已在本地 test 栈实测：Prometheus 抓取/规则、Alertmanager、Tempo 接收 OTLP、Loki 收到容器日志、Grafana 三个数据源与看板加载。
+- 只读观测 PG 角色：迁移 `0024_observer_role.sql` 创建 `contexta_observer`（ops/gov/idx 只读、无写/DDL/mig 权限）；
+  `verify-observability` 含权限边界断言；Spark job_runner / ctx deploy 补结构化事件与 span。

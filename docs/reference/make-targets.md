@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/infra/Makefile` @ `f29fecb`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/infra/Makefile` @ `0fede57`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # make 目标
 
@@ -15,7 +15,7 @@
 | `ps` | 看容器状态 |
 | `health` | 四项连通性检查 |
 | `obs-up-core` | 起核心观测栈（Prometheus + Grafana；轻量本地） |
-| `obs-up` | 起完整观测栈（核心 + Alertmanager + Tempo + OTel Collector） |
+| `obs-up` | 起完整观测栈（核心 + Alertmanager + Tempo/Collector + Loki/Promtail） |
 | `obs-down` | 停完整观测栈 |
 | `obs-down-core` | 停核心观测栈（Prometheus + Grafana） |
 | `probe` | P0 探针：CREATE SCHEMA / TABLE / VIEW / 读回 |

@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/serve/api.py（OpenAPI）` @ `f29fecb`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/serve/api.py（OpenAPI）` @ `0fede57`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # API（Contexta API）
 
