@@ -15,6 +15,8 @@
 | `MODEL_DB_PASSWORD` | `contexta_model_dev` |  |
 | `OBSERVER_DB_USER` | `contexta_observer` | 观测只读角色（ADR 0015）：只读 ops/gov/idx，不能写/DDL/看 mig |
 | `OBSERVER_DB_PASSWORD` | `contexta_observer_dev` |  |
+| `QUERY_DB_USER` | `contexta_query` | MPP 查询服务（ADR 0016）：读写自己的任务/审计表，对业务表只读 |
+| `QUERY_DB_PASSWORD` | `contexta_query_dev` |  |
 | `SQLMESH_DB_PASSWORD` | `contexta_sqlmesh_dev` | SQLMesh state 库（sqlmesh 库）的专用角色。和 contexta_model 的权限方向**正好相反**： 它只能碰自己的 state，绝不该能写业务表。 conf/pg/pg-init.sql 负责建它并同步密码 —— **每次 make up 都会同步一遍**，改完直接 up。 |
 | `DAGSTER_DB_PASSWORD` | `contexta_dagster_dev` | Dagster run storage 库（dagster 库）的专用角色。它是**库 owner**：控制面要自己建表。 换成 PG 之前这里是 .dagster/history/runs.db（SQLite）—— 单进程能用， webserver + daemon 两个进程共用同一个 SQLite 会锁争用。上 daemon 前必须换。 |
 | `DAGSTER_PG_HOST` | `localhost` | Dagster 连 PG 的主机名。**必须在这里给默认值**：dagster.yaml 用的是 {env: DAGSTER_PG_HOST}， 变量没定义时 Dagster 会在加载配置时就报错（不是退回默认值，是直接起不来）。 宿主机（make orchestrate / make dagster）→ localhost 容器里（compose 的 dagster-daemon）→ host.docker.internal（容器自己的 localhost 连不到宿主机） 同一个变量、两种取值，靠环境区分，不靠两份配置文件。 |

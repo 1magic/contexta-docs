@@ -3,7 +3,7 @@
 
 # make 目标
 
-共 135 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
+共 136 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
 
 | 目标 | 说明 |
 | --- | --- |
@@ -79,6 +79,7 @@
 | `verify-refgc` | DoD：引用回收（分类是纯函数 / keep 按源分组 / 证据挡住 / 真删只删计划里的） |
 | `verify-split` | DoD：dev/holdout 切分与融合调优（切分声明式 / holdout 不许调参 / 门槛作用域 / 单路能拒答） |
 | `verify-judge` | DoD：生成侧判定机制（默认关不变 / 灰区判据 / 无能力不冒充 / 预算 / fail-open / 不带引用拒答） |
+| `verify-query` | DoD：MPP 查询服务（提交 SQL / 异步结果 / 目录接口 / DDL 拒绝） |
 | `tune` | 调融合参数：make tune [GRID=quick\|full] |
 | `eval-split` | 按切分跑评测：make eval-split SPLIT=dev [MODE=hybrid] |
 | `svc-rollback` | 服务回滚：ROLLBACK=check\|list\|history\|to <id>\|align-data\|restore\|writers（窗口体检：谁可能在写） |

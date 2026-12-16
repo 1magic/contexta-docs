@@ -87,6 +87,95 @@ C8 要的三个新指标：延迟 P95 / 覆盖率 / 单次成本。
 - `200` — Successful Response
 - `422` — Validation Error
 
+## `POST /queries`
+
+**Submit Query**
+
+提交一个只读 SQL 查询，返回 202 + Location。
+
+| 参数 | 位置 | 必填 | 类型 | 说明 |
+| --- | --- | --- | --- | --- |
+| `x-request-id` | header | 否 | string / null |  |
+
+请求体：`QuerySubmit`（字段见本页末尾的 Schema）。
+
+响应：
+
+- `202` — Successful Response
+- `422` — Validation Error
+
+## `GET /queries/catalog/tables`
+
+**List Tables**
+
+列出 Iceberg catalog 中的表。
+
+| 参数 | 位置 | 必填 | 类型 | 说明 |
+| --- | --- | --- | --- | --- |
+| `schema` | query | 否 | string / null |  |
+
+响应：
+
+- `200` — Successful Response
+- `422` — Validation Error
+
+## `GET /queries/catalog/tables/{schema}/{table}`
+
+**Get Table**
+
+返回表字段和最多 10 条样例。
+
+| 参数 | 位置 | 必填 | 类型 | 说明 |
+| --- | --- | --- | --- | --- |
+| `schema` | path | 是 | string |  |
+| `table` | path | 是 | string |  |
+
+响应：
+
+- `200` — Successful Response
+- `422` — Validation Error
+
+## `GET /queries/{query_id}`
+
+**Get Query**
+
+| 参数 | 位置 | 必填 | 类型 | 说明 |
+| --- | --- | --- | --- | --- |
+| `query_id` | path | 是 | string |  |
+
+响应：
+
+- `200` — Successful Response
+- `422` — Validation Error
+
+## `DELETE /queries/{query_id}`
+
+**Cancel Query**
+
+取消查询。当前仅做标记，不真正中断 Trino 执行。
+
+| 参数 | 位置 | 必填 | 类型 | 说明 |
+| --- | --- | --- | --- | --- |
+| `query_id` | path | 是 | string |  |
+
+响应：
+
+- `200` — Successful Response
+- `422` — Validation Error
+
+## `GET /queries/{query_id}/results`
+
+**Get Results**
+
+| 参数 | 位置 | 必填 | 类型 | 说明 |
+| --- | --- | --- | --- | --- |
+| `query_id` | path | 是 | string |  |
+
+响应：
+
+- `200` — Successful Response
+- `422` — Validation Error
+
 ## `POST /rag/answer`
 
 **Rag Answer**
@@ -215,6 +304,42 @@ C8 要的三个新指标：延迟 P95 / 覆盖率 / 单次成本。
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `detail` | array<ValidationError> | 否 |  |
+
+### `QueryInfo`
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `query_id` | string | 是 |  |
+| `status` | string | 是 |  |
+| `sql` | string | 是 |  |
+| `created_at` | string / null | 否 |  |
+| `updated_at` | string / null | 否 |  |
+| `started_at` | string / null | 否 |  |
+| `finished_at` | string / null | 否 |  |
+| `row_count` | integer / null | 否 |  |
+| `result_size_bytes` | integer / null | 否 |  |
+| `result_key` | string / null | 否 |  |
+| `error_message` | string / null | 否 |  |
+| `trace_id` | string / null | 否 |  |
+| `user_id` | string / null | 否 |  |
+| `timeout_seconds` | integer | 否 |  |
+| `max_rows` | integer | 否 |  |
+
+### `QueryResultResponse`
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | array<string> | 是 |  |
+| `rows` | array<object> | 是 |  |
+| `row_count` | integer | 是 |  |
+
+### `QuerySubmit`
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `sql` | string | 是 |  |
+| `timeout` | integer | 否 |  |
+| `max_rows` | integer | 否 |  |
 
 ### `SearchRequest`
 
