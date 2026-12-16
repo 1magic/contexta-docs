@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/docs/adr/0002-evidence-anchor.md` @ `05594f7`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0002-evidence-anchor.md` @ `809e267`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0002：证据锚点独立成表，locator 用 jsonb
 

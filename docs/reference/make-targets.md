@@ -1,9 +1,9 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/infra/Makefile` @ `05594f7`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/infra/Makefile` @ `809e267`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # make 目标
 
-共 136 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
+共 138 个带说明的目标。命令都在 `data-platform/infra/` 下执行，或在任意目录用 `make -C data-platform/infra <目标>`。
 
 | 目标 | 说明 |
 | --- | --- |
@@ -135,6 +135,8 @@
 | `race-probe` | 取证（不是 DoD）：多个 plan 同时跑会怎样；跑在 state 克隆库上，不碰真库 |
 | `verify` | 四十项 DoD 都跑（含 SLOW=1 / EVAL=1 两笔慢账）；跑完把生产状态退回去 |
 | `verify-quick` | 日常回归：服务层十几项（跳过 dagster 四兄弟 / 全量重建 / 1 万条基准） |
+| `runtime-image` | 构建 contexta-runtime 运行时镜像：make runtime-image [TAG=latest] |
+| `runtime-image-push` | 推送 contexta-runtime 到 GHCR：make runtime-image-push TAG=latest |
 | `tag` | 给 main 打 tag（回滚前 / 发版 / 想回看某点）：make tag NAME=release_2026_12_03 |
 | `refs` | 列出所有 branch / tag |
 | `refs-log` | 看 commit log：make refs-log 或 make refs-log N=20 |
