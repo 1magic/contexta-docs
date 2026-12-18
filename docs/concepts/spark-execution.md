@@ -1,26 +1,20 @@
 # Spark 与执行引擎
 
-本项目有两条 Spark 路径：**SQLMesh 的 Spark 网关**与**独立 Spark 作业**。
-它们都写 Iceberg，但写入者与表空间必须分开。
+本项目默认的变换引擎是 **SQLMesh + Trino**。Spark 仍然保留两条路径，但不再单独占一个数据层：
 
-## 两条路径
+- **SQLMesh 的 Spark 网关**：给需要 Spark 执行的模型用（当前用于 P0 兼容性矩阵）；
+- **平台提供的独立 Spark 作业运行器**（`data-platform/runtime/spark/`）：用于确实无法用 SQL 表达的批处理脚本。
 
-```text
-sqlmesh/models/mig/*.sql   gateway spark / dialect spark
-        └─ SQLMesh 调 Spark 执行，写 mig.*（Spark 是唯一写入者）
+## 执行归属
 
-mig/<job>.py                  python -m mig.<job> / mig.submit
-        └─ 独立 Spark 作业，写 mig.* 表（由 Dagster asset 触发）
-```
+约束只有一条：**一张表只能有一个写入者**。
 
-共同约束：**一张表只能有一个写入者**。
+- `raw.*`、`bronze.doc_text`：由接入 / 解析作业写（PyIceberg），SQLMesh 只声明、只读（EXTERNAL）；
+- `bronze` / `silver` / `gold`：由 SQLMesh 写，默认走 Trino 网关；少数模型可以显式声明 `gateway spark`。
 
-- `bronze` / `silver` 归 SQLMesh（默认网关 Trino）管；
-- `mig` 归 Spark 作业管；
-- 不许给 `mig` 表加 SQLMesh 的 `kind`（两个引擎写同一张表是红线），
-  也不许 Spark 作业写 bronze。
-
-`mig` 单独一个 schema，是为了「谁写哪张表」不用查文档：名字即归属。
+以前单独存在的 `mig` 层已经拆除：迁移清洗脚本本质上是按原平台逻辑开发的新脚本，
+直接作为 `bronze` / `silver` 的 SQLMesh 模型开发，不再另开 `mig` schema 或 Spark 作业目录。
+因此也不存在 `mig.*` 表，不需要再区分「SQLMesh 写」和「Spark 写」两套数据层。
 
 ## SQLMesh Spark 网关
 
@@ -40,23 +34,22 @@ Spark 配置要点：
 
 ## 独立 Spark 作业与提交层
 
-作业本身只关心「有一个 SparkSession、SQL、写表」：
+独立作业只关心「有一个 SparkSession、SQL、写表」，由平台注入 session：
 
 ```bash
-cd data-model
-python -m mig.clean_doc_asset                 # 本地 Spark
-python -m mig.clean_doc_asset --dry-run       # 只跑清洗、不写表
-python -m mig.clean_doc_asset --json-out /tmp/x.json   # 编排层读这个文件
+python -m runtime.spark.job_runner \
+  --repo ../data-model --job spark.<job> \
+  --json-out /tmp/x.json
 ```
 
 为什么编排层读 `--json-out` 而不是 stdout：Spark 会往 stdout 刷带 `\r` 的进度条，
 从几百行里扒最后一行不可靠。
 
-提交层 `mig/submit.py` 支持两种模式：
+提交层 `runtime/spark/submit.py` 支持两种模式：
 
 | `CONTEXTA_SPARK_SUBMIT_MODE` | 行为 |
 | --- | --- |
-| `local`（默认） | `python -m mig.<job>` 起本地 JVM |
+| `local`（默认） | 起本地 JVM 运行作业模块 |
 | `k8s` | `spark-submit --master k8s://... --deploy-mode client`，executor 弹性伸缩 |
 
 k8s 先做 **client 模式**：driver 在调用方（Dagster 容器 / 本机），
@@ -66,6 +59,9 @@ k8s 先做 **client 模式**：driver 在调用方（Dagster 容器 / 本机）�
 
 为什么不在编排进程里常驻一个 SparkSession：k8s 弹性调度要求任务能独立提交、
 独立结束。独立作业既能本地跑，也能变成 `spark-submit` / SparkApplication。
+
+> 注意：当前 `data-model/spark/` 下没有作业。迁移清洗逻辑已经直接写进 SQLMesh 模型；
+> 只有确实需要独立 Spark 批处理时才使用这条运行器，并且输出表必须遵守「单写者」约束。
 
 ## SQLMesh 0.236 的 Spark/Iceberg 兼容补丁
 
@@ -96,8 +92,8 @@ SQLMesh 0.236 的 `SparkEngineAdapter._get_data_objects` 用
   ```
 
   先用未打补丁入口复现 `FULL` 0 行，再用补丁入口断言两张表都是 3 行。
-- **对拍**：`mig.doc_asset` 与 `bronze.doc_asset` 逐行比较 —— 这是独立 Spark 作业
-  唯一的正确性证据。跑绿只证明「写进去了」，证明不了「写得对」。
+- **对拍**：迁移切片的新输出与旧平台产出逐行比较 —— 这是迁移正确性的硬证据。
+  跑绿只证明「写进去了」，证明不了「写得对」。
 - k8s 列（`--master k8s`）要等集群可用后再验；当前只在本地 `local[*]` 验证过。
 
 ## 延伸阅读

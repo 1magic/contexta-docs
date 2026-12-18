@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/infra/Makefile` @ `809e267`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/infra/Makefile` @ `12b3ea9`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # make 目标
 
@@ -45,8 +45,8 @@
 | `deploy` | 生产发布：plan → schedule-off → transform → schedule-on → verify；DRY=1 只打印 |
 | `verify-bronze` | DoD：薄切下游（平台结构/去重/不重刷 + 模型口径） |
 | `verify-silver` | DoD：silver 当前态（平台结构/upsert/重建 + 模型口径） |
-| `verify-mig` | DoD：mig 层（Spark 作业）产出与独立对照物一致 —— 含空壳判据（0 snapshot/0 file） |
-| `verify-mig-flex` | DoD：flex 当前态（Spark）vs raw 镜像最新态（双向 EXCEPT + 判别力自检） |
+| `verify-flex` | DoD：flex 当前态（silver）vs raw 镜像最新态（双向 EXCEPT + 判别力自检） |
+| `verify-record-activity` | DoD：silver.record_activity 与 bronze/silver.record_current 一致 |
 | `verify-shell` | DoD：视图不得指向空壳；未引用空壳数应为 0 |
 | `mig-flex` | flex 业务线：增量镜像 → SQLMesh Spark gateway 当前态 |
 | `parse` | 解析正文并重切：字节 → bronze.doc_text → silver.doc_chunk |
@@ -124,8 +124,8 @@
 | `orchestrate-flex` | 跑一次 flex 业务线（镜像 → Spark 当前态） |
 | `verify-orchestration` | DoD：依赖真 / 落库即触发 / 失败不下传 / 空转被拦住 / 传播不重算 |
 | `verify-multi` | DoD：多源（共存不覆盖/水位隔离/缺省按源/跨源同内容不互吃/下游不改 SQL） |
-| `verify-ticket` | DoD：加一张表（结构/门禁/业务键幂等/bronze 对齐/旧表不动） |
-| `verify-ticket-silver` | DoD：工单事实表（平台生命周期 fixture + 模型当前态口径） |
+| `verify-record` | DoD：加一张表（结构/门禁/业务键幂等/bronze 对齐/旧表不动） |
+| `verify-record-silver` | DoD：记录事实表（平台生命周期 fixture + 模型当前态口径） |
 | `verify-state` | DoD：state 介质（在 PG 的独立库/跨进程记得住/双向权限边界/不混库） |
 | `verify-run-storage` | DoD：run storage 在 PG / CLI 的 run 进库 / 本地 SQLite 已退休 / 四向权限 |
 | `verify-schedule` | DoD：定时真会跑（定义/配置不退化/心跳进 PG/tick 产生 run/asset 集合对/不改坏数据） |

@@ -9,7 +9,7 @@
 | [make 目标](make-targets.md) | 111 个 target 与一行说明 | 生成（Makefile `##`） |
 | [环境变量](env-vars.md) | 两侧 `.env.example` 的变量与缺省 | 生成 |
 | [表清单](table-catalog.md) | Iceberg 与 PG 两侧表清单（契约冻结） | 同步 |
-| [契约](contracts.md) | `doc_asset` / `ticket_event` 的 JSON Schema 摘要 | 同步生成 |
+| [契约](contracts.md) | `doc_asset` / `record_event` 的 JSON Schema 摘要 | 同步生成 |
 | [术语表](glossary.md) | 文中反复出现的名词 | 手写 |
 
 ## 行的约定

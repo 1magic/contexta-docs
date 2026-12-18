@@ -3,6 +3,8 @@
 | 术语 | 含义 |
 | --- | --- |
 | **asset / `asset_id`** | 一份文档的某个内容版本；`asset_id` 是内容指纹（`doc_` + sha256 前缀） |
+| **record / `record_id`** | 结构化记录事件契约使用的业务键（`REC-` 前缀）；事件身份由 `(record_id, event_type, occurred_at)` 派生 |
+| **`record_current` / `record_activity`** | `silver.record_current` 是每个记录当前态；`silver.record_activity` 是事件明细 LEFT JOIN 当前态 |
 | **chunk** | 切片单位；`silver.doc_chunk` 里一行，带 `chunk_id` 与字符区间 |
 | **证据锚点** | `silver.evidence_anchor` 一行：把 chunk 定位回原文（`locator` 存 jsonb） |
 | **raw / bronze / silver / gold** | 数据分层：接入原始事实 / 当前态固化 / 业务口径 / 聚合指标 |

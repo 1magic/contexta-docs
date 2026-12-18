@@ -19,7 +19,7 @@
 
 如果这张表之前不存在（不是纯下游模型）：
 
-1. **建表定义**：`lakehouse/raw_tables.py`（或 `parsed_tables.py` / `mig_tables.py`）；
+1. **建表定义**：`lakehouse/raw_tables.py`（或 `parsed_tables.py` / `mirror_tables.py`）；
 2. **外部表声明**：新外部表加进 `manifest.inputs`（平台从 catalog 生成声明，`plan_guard --static` 会校验）；
 3. **契约与测试**：`data-platform/contracts/data/<name>.schema.json` + `data-platform/tests/` 的 1 正 N 反。
 
@@ -41,7 +41,7 @@ MODEL (
 );
 
 SELECT ...
-FROM iceberg.silver.ticket_current
+FROM iceberg.silver.record_current
 ```
 
 约定：

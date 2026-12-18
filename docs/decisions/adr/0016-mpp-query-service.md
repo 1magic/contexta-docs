@@ -1,5 +1,5 @@
 <!-- 自动生成，勿手改：由 scripts/ 从源文件同步 -->
-> 来源：`contexta-data-platform/docs/adr/0016-mpp-query-service.md` @ `809e267`。本页自动生成，请改源文件后重跑 `make sync`。
+> 来源：`contexta-data-platform/docs/adr/0016-mpp-query-service.md` @ `12b3ea9`。本页自动生成，请改源文件后重跑 `make sync`。
 
 # ADR 0016：MPP 查询服务
 
@@ -66,7 +66,7 @@ POST /queries
 Content-Type: application/json
 
 {
-  "sql": "SELECT source_id, COUNT(*) FROM silver.ticket GROUP BY source_id LIMIT 100",
+  "sql": "SELECT source_id, COUNT(*) FROM silver.record GROUP BY source_id LIMIT 100",
   "timeout": 60,
   "max_rows": 10000
 }
@@ -94,7 +94,7 @@ GET /queries/{query_id}/results
 
 ```http
 GET /catalog/tables?schema=silver
-GET /catalog/tables/silver/ticket
+GET /catalog/tables/silver/record
 ```
 
 返回 Trino `information_schema` 中的表清单、字段、样例数据。

@@ -6,10 +6,10 @@
 
 | 层 | 语义 | 写入者 | 典型模型 / 表 |
 | --- | --- | --- | --- |
-| **raw** | 接入的原始事实，append-only，同一对象可多行 | 接入作业（PyIceberg） | `raw.doc_asset`、`raw.ticket_event` |
-| **bronze** | 只做两件事：收成「一实体一行」当前态、把类型固化；不做业务加工 | SQLMesh | `bronze.doc_asset`、`bronze.ticket_event` |
+| **raw** | 接入的原始事实，append-only，同一对象可多行 | 接入作业（PyIceberg） | `raw.doc_asset`、`raw.record_event` |
+| **bronze** | 只做两件事：收成「一实体一行」当前态、把类型固化；不做业务加工 | SQLMesh | `bronze.doc_asset`、`bronze.record_event` |
 | **bronze.doc_text** | 对象字节解码后的归一化正文（一个内容版本一行） | 解析作业（Python） | 见[解析与证据](parsing-evidence.md) |
-| **silver** | 业务口径、当前态投影、切片与锚点 | SQLMesh | `silver.ticket_current`、`silver.doc_object`、`silver.doc_chunk`、`silver.evidence_anchor` |
+| **silver** | 业务口径、当前态投影、切片与锚点 | SQLMesh | `silver.record_current`、`silver.doc_object`、`silver.doc_chunk`、`silver.evidence_anchor` |
 | **gold** | 面向看板的聚合指标 | SQLMesh | 表清单里大部分仍是待建 |
 
 bronze 的「不做」是刻意的：改名、拼业务字段、算指标都留给 silver —— 那些改动频繁，

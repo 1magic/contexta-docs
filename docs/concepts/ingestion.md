@@ -9,7 +9,7 @@
 
 ```yaml
 source_id: biz_events          # 必须等于文件名
-contract: ticket_event@1.0.0   # name@version
+contract: record_event@1.0.0   # name@version
 serving: true                  # 必填，没有默认值
 connector:
   type: s3                     # 或 postgres / mysql

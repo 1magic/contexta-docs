@@ -24,36 +24,33 @@
 - 输出能与旧平台产出对拍（`migration/baseline/`）；
 - 不依赖还没迁的上游。
 
-## 3. 落文件：Spark 作业 + mig 表 + SQLMesh
+## 3. 落文件：直接写成 SQLMesh 模型
 
-本项目的迁移目标引擎是 **Spark**（Spark SQL 保持 Spark SQL，只换存储与编排：
-Delta→Iceberg、平台调度→Dagster）。
+迁移作业的本质是按原平台逻辑开发新的脚本，**不需要单独建 `mig` 层**。
+迁好的 SQL 直接放进 `data-model/sqlmesh/models/{bronze,silver,gold}/<name>.sql`，
+由 SQLMesh 统一调度、校验与发布。
 
 | 工件 | 位置 | 说明 |
 | --- | --- | --- |
-| 表定义 | `data-platform/lakehouse/mig_tables.py` | Spark 清洗作业的出口；列与分区**逐项照抄** raw，便于对拍 |
-| Spark 作业 | `data-model/spark/clean_<name>.py` | 纯 `run(sess, dry_run=False)`，只关心 SQL 与写表；session 由平台注入 |
-| 提交层 | `data-platform/runtime/spark/`（`session.py` / `submit.py` / `job_runner.py`） | 本地 / k8s 两种提交方式，`CONTEXTA_SPARK_SUBMIT_MODE` 切换 |
-| 外部表声明 | `manifest.inputs` → 平台生成 `external_models.yaml` | 声明 mig 表为 EXTERNAL，让 SQLMesh 接上下游 DAG |
-| SQLMesh 模型 | `sqlmesh/models/mig/<name>.sql` | `gateway spark`、`dialect spark`、`kind FULL` |
+| 表定义 | `data-platform/lakehouse/raw_tables.py` / `parsed_tables.py` / `mirror_tables.py` | 只有新增 raw / EXTERNAL 表时才需要 |
+| SQLMesh 模型 | `data-model/sqlmesh/models/<layer>/<name>.sql` | `kind` 按语义选 `FULL` / `INCREMENTAL_BY_UNIQUE_KEY` |
+| 外部表声明 | `manifest.inputs` → 平台生成 `external_models.yaml` | 只读的 raw / EXTERNAL 表 |
+| 契约与测试 | `contracts/data/*.schema.json`、`tests/contract/`、`data-model/tests/model/` | 新增契约或模型时补 |
 
-为什么 mig 要单独一个 schema、不写进 bronze：bronze/silver 归 SQLMesh（Trino）管，
-Spark 作业写进 bronze 就变成「同一张表两个写入者」。名字上把写入者分开，
-谁写哪张表不用查文档。
+如果某个旧脚本确实必须用 Spark 才能跑，走 SQLMesh 的 Spark gateway 或
+`runtime/spark/job_runner.py`；输出表仍然遵守单写者约束，不要再新开一个独立数据层。
 
 ## 4. 本地跑
 
 ```bash
-cd data-platform/infra
-make spark-setup                     # 下 Iceberg jar + hosts 覆盖（一次，幂等）
-cd ..
-set -a; . infra/.env; set +a         # Spark 作业需要 catalog/S3 变量
-../.venv/bin/python -m runtime.spark.job_runner \
-  --repo ../data-model --job spark.clean_doc_asset     # 换成你的作业模块名
+cd data-platform
+python -m cli model check --repo ../data-model
+cd infra
+make plan          # 先看 plan，确认直接 / 间接修改
+make transform     # apply 模型变更并重算
 ```
 
-也可以交给 Dagster 编排触发（asset 会调 `runtime.spark.submit`），或 k8s 模式：
-`CONTEXTA_SPARK_SUBMIT_MODE=k8s` + `CONTEXTA_SPARK_IMAGE`。
+需要单独验证某条链路时，再跑对应的 `make verify-*`。
 
 ## 5. 验收：对拍是唯一硬证据
 
@@ -68,6 +65,7 @@ set -a; . infra/.env; set +a         # Spark 作业需要 catalog/S3 变量
 
 - **同一套脚本按环境参数化**：不维护按环境复制的副本；靠连接 / 环境变量区分，
   各环境可并行运行（测试栈端口错开，见 `infra/.env.test.example`）。
-- **不要给 mig 表加 SQLMesh 的 kind**（两个引擎写同一张表是红线）。
-- **待建与边界**：CDN/CDC 通道、以及 `notes/ROADMAP` 里标注的其余 mig 作业
+- **不要再新增 `mig` 层**：不要再建 `lakehouse/mig_tables.py` 或 `sqlmesh/models/mig/`；
+  迁移清洗逻辑直接放进 `bronze` / `silver` 的 SQLMesh 模型。
+- **待建与边界**：CDN/CDC 通道、以及 `notes/ROADMAP` 里标注的其余迁移作业
   不在本期范围；按切片逐个落地。

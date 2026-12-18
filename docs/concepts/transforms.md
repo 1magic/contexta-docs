@@ -11,7 +11,7 @@ SQLMesh 自己维护版本与执行状态。
 | --- | --- |
 | `manifest.yaml` / `schemas/*.yaml` | 模型包契约（MPC v1）与输出声明；`ctx model check` 校验 |
 | 平台运行时（`data-platform/runtime/sqlmesh`） | 合成 `config.py`（网关/state）与 `external_models.yaml`（从 catalog + manifest.inputs） |
-| `sqlmesh/models/{bronze,silver,gold,mig}/*.sql` | 模型；**文件路径决定模型名** |
+| `sqlmesh/models/{bronze,silver,gold}/*.sql` | 模型；**文件路径决定模型名** |
 | `data-platform/contracts/data/*.schema.json` | 接入契约（与表清单配套） |
 
 为什么用 Python 而不是 `config.yaml`：Spark gateway 的 `spark.jars` 需要从缓存路径 /
@@ -22,7 +22,7 @@ SQLMesh 自己维护版本与执行状态。
 | kind | 语义 | 适用 | 例子 |
 | --- | --- | --- | --- |
 | `FULL` | 每次重算全量 | 结果集小、要求任何时刻重算一致 | `bronze.doc_asset`、`silver.doc_chunk` |
-| `INCREMENTAL_BY_UNIQUE_KEY` | 按唯一键 upsert | 一实体一行当前态投影 | `silver.ticket_current` |
+| `INCREMENTAL_BY_UNIQUE_KEY` | 按唯一键 upsert | 一实体一行当前态投影 | `silver.record_current` |
 
 `INCREMENTAL_BY_UNIQUE_KEY` 的 restate 也是全表重建 —— 所以任何「已处理到哪儿」的
 水位都不能存在模型自己的表里（重建时失效）；本项目这类模型都**读全量、写 upsert**，
@@ -46,8 +46,8 @@ SQLMesh 自己维护版本与执行状态。
   按 `ingested_at` 取最新（不是 `source_updated_at`：源侧时间会迟到、乱序，接入时间单调）。
   分区键必须带 `source_id` —— `asset_id` 是内容指纹，两个源放同一份文件会得到同一个
   `asset_id`，只按 asset_id 去重会跨源互相顶掉。
-- **`silver.ticket_current`**：同一工单多事件收成当前态，由 `occurred_at` 最大的事件决定；
-  主键是 `(source_id, tenant_id, ticket_id)` —— 跨租户、跨源都不合并。
+- **`silver.record_current`**：同一记录多事件收成当前态，由 `occurred_at` 最大的事件决定；
+  主键是 `(source_id, tenant_id, record_id)` —— 跨租户、跨源都不合并。
 
 ## state 与单写者
 

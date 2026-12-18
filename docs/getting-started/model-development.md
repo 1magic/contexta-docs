@@ -3,7 +3,7 @@
 用一个完整案例走一遍：**需求分析 → 模型开发 → 测试 → 提交 → CI/CD → 发布生效**。
 
 !!! note "这是一个教学案例"
-    案例目标取自表清单里待建的第 6 张表（客服工单日指标）。
+    案例目标取自表清单里待建的第 6 张表（记录日指标）。
     下面新增的 `gold.support_kpi` **尚未提交到仓库**；照做会新增一张表，
     必须先走表清单（契约）流程。示例 SQL 用于讲解形态与判据，不是可直接复制的最终口径。
 
@@ -13,10 +13,10 @@
 
 | 问题 | 本案例的回答 |
 | --- | --- |
-| 谁用、用来做什么 | 客服主管看每天各租户 / 各来源的工单量走势 |
+| 谁用、用来做什么 | 业务负责人看每天各租户 / 各来源的记录量走势 |
 | 粒度（一行是什么） | 一个 `metric_date × source_id × tenant_id` |
 | 指标 | `created_count` 新建数、`closed_count` 已关闭数、`open_count` 未关闭数 |
-| 数据来源 | `silver.ticket_current`（已是一工单一行当前态，已处理迟到与重开） |
+| 数据来源 | `silver.record_current`（已是一条记录一行当前态，已处理迟到与重开） |
 | 放在哪一层 | `gold`（聚合指标，可重算 → 放 Iceberg） |
 | 命名 | `gold.support_kpi`（ADR 0001 D1：namespace 已表达层，表名不重复前缀） |
 | 是否新增源 / 契约 | 否。只新增一个下游模型 |
@@ -28,8 +28,8 @@
 
 - **日期时区**：`metric_date` 按 UTC 还是本地时区？本示例按 `CAST(created_at AS DATE)`
   演示，生产口径必须先定死时区，否则同一份数据在不同会话里会归到不同日期。
-- **空值怎么算**：`created_at IS NULL` 的工单不计入任何日期（显式 `WHERE`，不要静默落到某一天）。
-- **open 的语义**：`silver.ticket_current.closed_at` 只在终态才非空；
+- **空值怎么算**：`created_at IS NULL` 的记录不计入任何日期（显式 `WHERE`，不要静默落到某一天）。
+- **open 的语义**：`silver.record_current.closed_at` 只在终态才非空；
   「已关闭」直接数 `closed_at IS NOT NULL`，不要再看事件类型。
 - **主键维度**：`tenant_id` 与 `source_id` 必须进分组键 —— 跨租户串数、跨源合并都是事故。
 
@@ -51,7 +51,7 @@
 | --- | --- |
 | `manifest.yaml` | 模型包契约（MPC v1）：输入 / 输出 / 引擎 / 测试声明 |
 | `schemas/*.yaml` | 输出表列 / 主键 / 材料化声明（平台校验后建表） |
-| `sqlmesh/models/{bronze,silver,gold,mig}/` | 模型 SQL；**文件路径决定模型名** |
+| `sqlmesh/models/{bronze,silver,gold}/` | 模型 SQL；**文件路径决定模型名** |
 | `sqlmesh/{audits,macros,seeds,tests}/` | 标准 SQLMesh 目录（审计、宏、种子、模型单元测试） |
 | `tests/model/` | 模型行为测试脚本（不 import 平台模块，只靠环境变量注入连接） |
 
@@ -71,7 +71,7 @@
 MODEL (
   name gold.support_kpi,
   kind FULL,
-  description '客服工单日指标：按创建日期、来源、租户汇总新建 / 已关闭 / 未关闭工单数。',
+  description '记录日指标：按创建日期、来源、租户汇总新建 / 已关闭 / 未关闭记录数。',
   columns (
     metric_date DATE,
     source_id VARCHAR,
@@ -84,8 +84,8 @@ MODEL (
 
 -- 口径：
 --   metric_date 取 created_at 的日期（时区口径见需求分析）；
---   created_at 为 NULL 的工单不计；
---   已关闭 = closed_at 非空（silver.ticket_current 只在终态填这一列）。
+--   created_at 为 NULL 的记录不计；
+--   已关闭 = closed_at 非空（silver.record_current 只在终态填这一列）。
 -- 为什么用 FULL：这是当前态的聚合视图，全量重算几秒钟，
 -- 换「任何时刻重算结果一致」比省那几秒更值（同 silver.doc_chunk 的取舍）。
 
@@ -96,7 +96,7 @@ SELECT
   COUNT(*)                                        AS created_count,
   COUNT(*) FILTER (WHERE closed_at IS NOT NULL)   AS closed_count,
   COUNT(*) FILTER (WHERE closed_at IS NULL)       AS open_count
-FROM iceberg.silver.ticket_current
+FROM iceberg.silver.record_current
 WHERE created_at IS NOT NULL
 GROUP BY 1, 2, 3
 ```
@@ -106,14 +106,14 @@ GROUP BY 1, 2, 3
 | kind | 适用 | 本项目的例子 |
 | --- | --- | --- |
 | `FULL` | 结果集小、要求任何时刻重算一致 | `silver.doc_chunk`、本案例 |
-| `INCREMENTAL_BY_UNIQUE_KEY` | 需要 upsert 的当前态投影 | `silver.ticket_current` |
+| `INCREMENTAL_BY_UNIQUE_KEY` | 需要 upsert 的当前态投影 | `silver.record_current` |
 
 不要为了「看起来高级」选增量：`INCREMENTAL_BY_UNIQUE_KEY` 的 restate 也是全表重建，
 把水位存在模型自己表里会在重建时失效。
 
 如果新增的是**之前不存在的表**，还差三处（少一处就会「表存在但 0 行」且不报错）：
 
-1. `lakehouse/{raw,parsed,mig}_tables.py` 建表定义；
+1. `lakehouse/{raw,parsed}_tables.py` 建表定义；
 2. 新外部表加进 `manifest.inputs`（平台从 catalog 生成声明，`plan_guard --static` 校验可解析）；
 3. `contracts/data/<name>.schema.json` + `tests/contract/` 的 1 正 N 反契约测试。
 
@@ -221,7 +221,7 @@ python verify/plan_guard.py --plan /tmp/sqlmesh-plan.txt
 - **口径**：与手工对账 SQL 的结果逐行一致（不只看总数）；
 - **幂等**：restate 前后结果一致；
 - **边界**：空输入 / `created_at` 为 NULL 不报错、不产生幽灵行；
-- **维度**：同号工单在不同租户 / 源下不被合并。
+- **维度**：同号记录在不同租户 / 源下不被合并。
 
 日常回归：
 
@@ -261,7 +261,7 @@ cd data-model
 git status
 git diff
 git add sqlmesh/models/gold/support_kpi.sql docs/table-catalog.md verify/mXX_support_kpi.py
-git commit -m "feat(model): 新增 gold.support_kpi 客服工单日指标"
+git commit -m "feat(model): 新增 gold.support_kpi 记录日指标"
 ```
 
 提交信息本仓没有强制工具，常见写法是 `<type>: <中文摘要>`（`ci:` / `fix:` / `feat:`）或
@@ -285,7 +285,7 @@ git commit -m "feat(model): 新增 gold.support_kpi 客服工单日指标"
 ### 4.2 `plan`（仅 PR）：真实测试栈上的 lint / plan / Breaking 门
 
 1. 起临时测试栈（PG 5433 / Trino 8081 / Nessie 19121 / MinIO 9100）；
-2. `lakehouse.* ensure` 建好 raw / parsed / mig / mirror 表（外部表必须真实存在，plan 才能解析）；
+2. `lakehouse.* ensure` 建好 raw / parsed / mirror 表（外部表必须真实存在，plan 才能解析）；
 3. `python -m cli model compose` 合成运行时 SQLMesh 工程；
 4. `sqlmesh lint`；
 5. **Plan guard（Breaking 阻断）**：对合成工程跑只读 `plan prod --skip-backfill`，交给

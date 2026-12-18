@@ -26,13 +26,13 @@ defaults:
 
 ```yaml
 source_id: biz_events
-contract: ticket_event@1.0.0
+contract: record_event@1.0.0
 serving: false
 connector:
   type: postgres
   credential_ref: biz_pg
   query: |
-    select event_id, ticket_id, event_type, tenant_id, priority,
+    select event_id, record_id, event_type, tenant_id, priority,
            payload, occurred_at, updated_at
       from support.events
      where updated_at > %(since)s
@@ -72,7 +72,7 @@ S3 默认走湖仓的 `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY`；要接另�
 
 ## 3. 新契约 / 新表（只在需要时）
 
-先看是否复用已有契约（`doc_asset` / `ticket_event`）。若要新增：
+先看是否复用已有契约（`doc_asset` / `record_event`）。若要新增：
 
 1. `data-platform/contracts/data/<name>.schema.json`（JSON Schema 2020-12）；
 2. `data-platform/tests/contract/` 加 **1 正 N 反** 测试（反例断言「拦在哪个字段」）；
